@@ -1,0 +1,32 @@
+// Ouverture : l'affiche, puis une illustration par combattant et sa musique pendant que le jeu se charge derrière.
+// Un navigateur ne laisse aucun site jouer du son avant un premier clic : la musique part donc avec ce clic.
+(()=>{const $=i=>document.getElementById(i),C=$('charge'),calme=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // braises et gouttes d'eau devant l'affiche : l'eau à gauche, le feu à droite
+  const toiles=[...document.querySelectorAll('.braises')],G=Array.from({length:90},()=>({v:0}));let q0=0;
+  function braises(q){requestAnimationFrame(braises);const c=toiles.find(c=>c.getClientRects().length);if(!c||calme||document.hidden)return;const k=Math.min(3,(q-q0)/16.7);q0=q;const W=c.width=Math.round(innerWidth*.75),H=c.height=Math.round(innerHeight*.75),x=c.getContext('2d');x.globalCompositeOperation='lighter';
+    for(const g of G){if(g.v<=0){const feu=Math.random()<.62;Object.assign(g,{feu,x:feu?W*(.55+Math.random()*.5):W*Math.random()*.5,y:H*(.2+Math.random()*.9),vx:feu?-.5-Math.random()*1.6:.2+Math.random()*.9,vy:feu?-.4-Math.random()*1.3:.1+Math.random()*.7,r:(feu?1:1.2)+Math.random()*2.6,v:60+Math.random()*130,p:Math.random()*6})}
+      g.v-=k;g.x+=(g.vx+Math.sin(g.v*.05+g.p)*.5)*k;g.y+=g.vy*k;const a=Math.min(1,g.v/40)*.9;x.globalAlpha=a*.25;x.fillStyle=g.feu?'#ff7a1e':'#5fd8ff';x.beginPath();x.arc(g.x,g.y,g.r*3,0,7);x.fill();x.globalAlpha=a;x.fillStyle=g.feu?'#ffd28a':'#dff8ff';x.beginPath();x.ellipse(g.x,g.y,g.r*1.5,g.r*.7,Math.atan2(g.vy,g.vx),0,7);x.fill()}}
+  requestAnimationFrame(braises);
+  addEventListener('pointermove',e=>{const d=document.documentElement.style;d.setProperty('--mx',(e.clientX/innerWidth-.5).toFixed(3));d.setProperty('--my',(e.clientY/innerHeight-.5).toFixed(3))});
+
+  const F=window.OUVERTURE={etat:'affiche',geste:false,surGeste:null,fini:false};let suite=null,debut=0,horloge=0;
+  if(location.hash==='#direct'){F.fini=true;return}
+  const CARTES=[['nyra','Nyra','La lame des marées','影','Ruée fantôme'],['rok','Rok','Le poing de braise','震','Séisme'],['aldric','Aldric','Le chevalier d’azur','蒼','Vague d’azur'],['morgane','Morgane','La sorcière du crépuscule','流','Pluie d’étoiles'],['nox','Nox','L’épine écarlate','血','Valse écarlate'],['seraphine','Séraphine','L’aile dorée','神','Jugement céleste']];
+  const CONSEILS=['À 40 PV ou moins, Bas et Ultime ensemble déclenchent ton éveil.','Une arme tombe toutes les 5 à 8 secondes : garde un œil sur le ciel.','Chaque combattant a son atout : regarde sa fiche avant de choisir.','Jauge pleine : appuie sur X pour ton ultime.','Bas et Jutsu ensemble lancent ta seconde technique.','Garde l’attaque enfoncée : un coup puissant suit le coup rapide.','À Shirogane, le sol gelé glisse : freine plus tôt.','Deux fois vite à gauche ou à droite : tu esquives.','Un troisième saut lance le grappin vers l’anneau le plus proche.','Bas et Attaque ensemble jettent l’objet à ta ceinture.','Chaque arène a une arme que tu ne trouves nulle part ailleurs.'];
+  let n=Math.random()*6|0;const image=k=>{const i=new Image();i.src=`chargement-${CARTES[k][0]}.webp`;i.alt='';return i.decode().then(()=>i,()=>null)},attente={};const avance=k=>attente[k]||(attente[k]=image(k));avance(n);
+  let son=null;const musique=fetch('chargement.webm').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+  async function jouer(){let v=60;try{const o=JSON.parse(localStorage.getItem('duel-grappin')||'{}');if(typeof o.musique==='number')v=o.musique}catch(e){}if(!v)return;
+    try{const a=new AudioContext(),g=a.createGain();g.gain.value=Math.min(1,Math.pow(v/100,1.5)*1.9);g.connect(a.destination);son={a,g};const d=await musique;if(!d)return;const b=await a.decodeAudioData(d);if(F.fini)return;const s=a.createBufferSource();s.buffer=b;s.loop=true;s.loopEnd=Math.min(10.2,b.duration);s.connect(g);s.start();son.s=s}catch(e){}}
+  function silence(){if(!son)return;const {a,g}=son;g.gain.setValueAtTime(g.gain.value,a.currentTime);g.gain.linearRampToValueAtTime(0,a.currentTime+.6);setTimeout(()=>a.close().catch(()=>{}),800)}
+  async function montre(){const c=CARTES[n],i=await avance(n);if(F.fini)return;n=(n+1)%6;avance(n);const L=$('illus'),t=$('legende');
+    if(i){L.append(i);void i.offsetWidth;i.className='va';for(const v of [...L.children].slice(0,-1)){setTimeout(()=>v.remove(),1000)}delete attente[(n+5)%6]}
+    t.querySelector('b').textContent=c[1];t.querySelector('span').textContent=c[2];t.querySelector('i').textContent=c[3];t.querySelector('em').textContent=c[4];$('conseil').textContent=CONSEILS[Math.random()*CONSEILS.length|0];t.className='';void t.offsetWidth;t.className='va';
+    horloge=setTimeout(montre,5200)}
+  function commencer(){F.etat='images';if(suite){finir();return}debut=performance.now();C.className='images';jouer();montre()}
+  function finir(){if(F.fini)return;F.fini=true;clearTimeout(horloge);removeEventListener('keydown',touche,true);removeEventListener('pointerdown',clic,true);silence();C.classList.add('part');setTimeout(()=>{C.hidden=true},620);suite()}
+  // appelé par le jeu quand tout est chargé ; une illustration à peine apparue a le temps d'être vue
+  F.pret=f=>{suite=f;C.classList.add('pret');if(F.etat==='images')setTimeout(finir,Math.max(0,2200-(performance.now()-debut)))};
+  function geste(){F.geste=true;F.surGeste?.();if(F.etat==='affiche')commencer();else if(suite)finir()}
+  function touche(e){if(e.key==='Tab'||e.ctrlKey||e.metaKey||e.altKey||/^F\d/.test(e.key))return;e.preventDefault();e.stopPropagation();if(!e.repeat)geste()}
+  function clic(e){e.stopPropagation();geste()}
+  addEventListener('keydown',touche,true);addEventListener('pointerdown',clic,true)})();

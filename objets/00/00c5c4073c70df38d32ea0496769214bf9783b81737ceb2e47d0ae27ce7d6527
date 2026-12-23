@@ -1,0 +1,26 @@
+// Écrans du compte et des défis, et annonce d'un combattant débloqué.
+import {CHARS} from './fiches.js';
+import {AURA} from './vue.js';
+import {peau,CRAR,image} from './peaux.js';
+import {emote} from './emotes.js';
+import {dojo} from './social.js';
+import {objet,vueBan} from './cartes.js';
+import {C,DEFIS,creer,connecter,inviter,sortir,defi,ouvert} from './compte.js';
+const $=i=>document.getElementById(i),ec=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+let X={};export function installerEcrans(o){X=o;
+  for(const b of $('cponglets').children)b.onclick=()=>{X.clic();onglet(b.dataset.o)};
+  $('cpform').onsubmit=async e=>{e.preventDefault();if(occupe)return;occupe=true;const m=$('cpmdp'),b=$('cpok');b.disabled=true;dire('Un instant…',1);let r;
+    try{if(mode==='creer'&&m.value!==$('cpmdp2').value)r='Les deux mots de passe sont différents.';else r=await(mode==='creer'?creer:connecter)($('cppseudo').value,m.value)}catch(x){console.error(x);r='Ton navigateur ne permet pas de créer un compte. Tu peux jouer en invité.'}
+    occupe=false;b.disabled=false;dire(r||'');if(!r){m.value=$('cpmdp2').value='';X.fait()}else{m.select();m.focus()}};
+  $('cpinvite').onclick=()=>{inviter();X.fait()};
+  for(const b of document.querySelectorAll('.voir'))b.onclick=()=>{const v=$('cpmdp').type==='password';for(const i of ['cpmdp','cpmdp2'])$(i).type=v?'text':'password';b.textContent=v?'Cacher':'Voir'};
+  $('cpsortir').onclick=()=>{sortir();X.changer()};onglet('creer')}
+let mode='creer',occupe=false;const dire=(t,ok)=>{const e=$('cpmsg');e.textContent=t;e.classList.toggle('ok',!!ok)};
+function onglet(o){mode=o;for(const b of $('cponglets').children)b.setAttribute('aria-selected',b.dataset.o===o);const c=o==='creer';$('cpdeux').hidden=!c;$('cpmdp').autocomplete=c?'new-password':'current-password';$('cpok').textContent=c?'Créer mon compte':'Me connecter';$('cpnote').textContent=c?'Retiens bien ton mot de passe : il ne peut pas être retrouvé. N’utilise pas celui d’un autre site.':'Ton compte marche sur tes appareils connectés au même compte Claude.';dire('')}
+export function ouvrirCompte(pseudo=''){onglet(pseudo&&!C.cle?'creer':'connexion');if(!$('cppseudo').value)$('cppseudo').value=pseudo;if(!pseudo)onglet('creer')}
+export function peindreDefis(){const n=DEFIS.filter(d=>ouvert(d.id)).length;$('dfcompte').textContent=`${n} sur ${DEFIS.length} débloqués`;
+  $('dfliste').innerHTML=DEFIS.map(d=>{const c=CHARS.find(c=>c.id===d.id),q=defi(d.id),o=ouvert(d.id);return`<li class="${o?'o':''}" style="--a:${AURA[d.id]}"><span class="im"><img src="${X.P()[d.id].buste}" alt=""></span><span class="tx"><b>${c.name}</b><small>${o?c.titre:`<b class="niv ${q.moiNiv>=q.niv?'ok':''}">Niveau ${q.niv}</b> ${q.t}`}</small>${o?'<em>Débloqué</em>':`<i style="--v:${q.fait/q.n}"></i>`}</span>${o?'':`<strong>${q.fait}<small>/${q.n}</small></strong>`}</li>`}).join('');
+  $('dfqui').textContent=C.invite?'Tu joues en invité : ta progression reste dans ce navigateur.':C.nuage==='oui'?`Compte de ${C.pseudo}, sauvegardé en ligne.`:`Compte de ${C.pseudo}, gardé dans ce navigateur.`;$('cpsortir').textContent=C.invite?'Créer un compte':'Changer de compte';if(dojo){$('cpsortir').hidden=true;$('dfqui').textContent=`Compte Dojo de ${dojo.pseudo}.`}}
+// annonces à la suite, une par combattant gagné
+let file=[];export function feter(L){if(!L.length)return;file.push(...L);if($('debloque').hidden)suivant()}
+function suivant(){const id=file.shift(),e=$('debloque');if(!id){e.hidden=true;return}const ob=objet(id),ob_b=ob&&ob.cle[0]==='b',s=id.startsWith('peau:')&&peau(id.slice(5)),em=id.startsWith('emote:')&&emote(id.slice(6)),c=ob?{ku:ob_b?'旗':'称',name:ob.nom,titre:ob_b?'Accroche-la depuis le Casier, onglet Bannière.':'Porte-le depuis le Casier, onglet Bannière.'}:em?{ku:em.k,name:em.x,titre:'Envoie-la à tes amis ou à la fin d’un combat.'}:s?{ku:'武',name:s.nom,titre:s.prix?'Il est à toi. Mets-le sur l’arme de ton choix.':'Mets-le sur tes armes dans le Casier.'}:CHARS.find(c=>c.id===id);e.classList.toggle('cam',!!s||!!ob_b);e.classList.toggle('ban',!!ob_b);{const t=ob?ob_b?'Nouvelle bannière':'Nouveau titre':em?'Nouvelle emote':s?'Nouveau camouflage':'Nouveau combattant';e.setAttribute('aria-label',t);e.querySelector('p').textContent=t}e.style.setProperty('--c',ob?CRAR[ob.r]:em?CRAR[em.r]:s?CRAR[s.r]:AURA[id]);e.querySelector('img').hidden=!!em||!!ob&&!ob_b;e.querySelector('img').dataset.p=s?s.id:'';if(ob_b)e.querySelector('img').src=vueBan(ob.id);else if(!em&&!ob)e.querySelector('img').src=s?image(s.id):X.P()[id].plein;e.querySelector('i').textContent=c.ku;e.querySelector('b').textContent=c.name;e.querySelector('span').textContent=c.titre;e.hidden=true;void e.offsetWidth;e.hidden=false;X.son();$('dbok').onclick=()=>{X.clic();suivant();if(!file.length&&e.hidden)X.retourFocus()};$('dbok').focus()}

@@ -1,0 +1,60 @@
+// Réglages enregistrés, clavier et manettes.
+import {CHARS} from './fiches.js';
+// Huit actions, avec deux touches possibles pour chacune. Le reste se fait avec elles : maintenir l'attaque la rend puissante,
+// deux fois à gauche ou à droite esquive, bas + attaque jette l'objet, la touche « prendre » ramasse, échange ou lâche une arme, bas + ultime déclenche l'éveil.
+export const ACTIONS=[['l','Gauche'],['r','Droite'],['u','Sauter / haut'],['d','Bas'],['a','Frapper / tirer'],['s','Jutsu'],['x','Ultime'],['e','Prendre / jeter / lâcher']];
+// codes physiques : KeyW est la touche Z d'un clavier français ; Souris0 est le clic gauche, Souris2 le clic droit
+export const DEFAUT=[{l:'KeyA',r:'KeyD',u:'KeyW',d:'KeyS',a:'Souris0',s:'KeyG',x:'KeyX',e:'KeyE'},{l:'ArrowLeft',r:'ArrowRight',u:'ArrowUp',d:'ArrowDown',a:'KeyF',s:'Souris2',x:'KeyC',e:'KeyV'}];
+export const opt={lvl:1,robot:true,pick:[0,1],vies:3,temps:0,objets:true,musique:60,effets:80,qualite:-1,secousse:true,manettes:true,titres:'carte',carte:0,ips:0,compteur:false,nivAuto:2,nivHaut:1,peaux:{},ban:'clan',titre:'nouveau',touches:DEFAUT.map(k=>({...k})),noms:{}};
+const CLE='duel-grappin'; // ancien nom gardé pour ne pas perdre les réglages
+function partage(T,j,a,c){for(const i of [0,1])for(const [b] of ACTIONS)if(T[i][b]===c&&!(i===j&&b===a))return[i,b];return null}
+try{const o=JSON.parse(localStorage.getItem(CLE)||'{}'),dans=(n,l)=>{if(l.includes(o[n]))opt[n]=o[n]};
+  dans('lvl',[0,1,2]);dans('manettes',[true,false]);if(typeof o.titres==='string'&&o.mus===2)opt.titres=o.titres.slice(0,200);if(Number.isInteger(o.carte)&&o.carte>=0&&o.carte<=6)opt.carte=o.carte;dans('vies',[1,2,3,4,5]);dans('temps',[0,3,5]);dans('objets',[true,false]);dans('secousse',[true,false]);dans('qualite',[-1,0,1,3]);dans('ips',[0,60,120,144,240]);dans('compteur',[true,false]);dans('nivAuto',[1,2,3,4]);dans('nivHaut',[1,2,3,4]);if(o.peaux&&typeof o.peaux==='object')opt.peaux=o.peaux;for(const n of ['ban','titre'])if(typeof o[n]==='string')opt[n]=o[n].slice(0,20);
+  for(const n of ['musique','effets'])if(typeof o[n]==='number'&&o[n]>=0&&o[n]<=100)opt[n]=o[n];
+  if(Array.isArray(o.pick)&&o.pick.length===2&&o.pick.every(p=>Number.isInteger(p)&&p>=0&&p<=CHARS.length))opt.pick=o.pick;
+  if(o.v===6&&Array.isArray(o.touches)&&o.touches.length===2){const pris=new Set(o.touches.flatMap(k=>Object.values(k||{})));o.touches.forEach((k,i)=>{if(k&&!k.e){k.e=[DEFAUT[i].e,'KeyR','KeyT','KeyB','KeyN','KeyY','KeyU','KeyH'].find(c=>!pris.has(c));pris.add(k.e)}});o.v=7} // réglages d'avant : la nouvelle action prend une touche libre
+  if(o.v===7&&Array.isArray(o.touches)&&o.touches.length===2){const t=o.touches.flatMap(k=>ACTIONS.map(([a])=>k?.[a]));if(t.every(c=>typeof c==='string'&&c)&&!o.touches.some((k,i)=>ACTIONS.some(([a])=>partage(o.touches,i,a,k[a]))))opt.touches=o.touches.map(k=>Object.fromEntries(ACTIONS.map(([a])=>[a,k[a]])))}
+  if(o.noms&&typeof o.noms==='object')for(const k in o.noms)if(typeof o.noms[k]==='string')opt.noms[k]=o.noms[k].slice(0,3)}catch(e){}
+export const garder=()=>{try{localStorage.setItem(CLE,JSON.stringify({...opt,v:7,mus:2}))}catch(e){}};
+
+// nom affiché : clavier français par défaut, corrigé par les touches réellement tapées
+const AZERTY={KeyQ:'A',KeyA:'Q',KeyW:'Z',KeyZ:'W',Semicolon:'M',KeyM:',',Comma:';',Period:':',Slash:'!',Quote:'Ù',BracketLeft:'^',BracketRight:'$',Minus:')',Equal:'=',Backquote:'²',IntlBackslash:'<',Backslash:'*',Digit1:'&',Digit2:'É',Digit3:'"',Digit4:"'",Digit5:'(',Digit6:'-',Digit7:'È',Digit8:'_',Digit9:'Ç',Digit0:'À'};
+const NOM={Souris0:'Clic gauche',Souris1:'Clic molette',Souris2:'Clic droit',Souris3:'Souris 4',Souris4:'Souris 5',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Space:'Espace',Enter:'Entrée',ShiftLeft:'Maj gauche',ShiftRight:'Maj droite',Tab:'Tab',Backspace:'Retour',CapsLock:'Verr. maj',Insert:'Inser',Delete:'Suppr',Home:'Début',End:'Fin',PageUp:'Page haut',PageDown:'Page bas',NumpadEnter:'Pavé Entrée',NumpadAdd:'Pavé +',NumpadSubtract:'Pavé -',NumpadMultiply:'Pavé *',NumpadDivide:'Pavé /',NumpadDecimal:'Pavé .'};
+export const nomTouche=c=>NOM[c]||opt.noms[c]||AZERTY[c]||(/^Key/.test(c)?c.slice(3):/^Digit/.test(c)?c.slice(5):/^Numpad/.test(c)?'Pavé '+c.slice(6):c);
+export function apprendre(e){if(/^(Key|Digit|Semicolon|Comma|Period|Slash|Quote|Bracket|Minus|Equal|Backquote|Intl|Backslash)/.test(e.code)&&e.key.length===1&&!e.shiftKey&&!e.altKey&&!e.ctrlKey&&!e.metaKey){const n=e.key.toUpperCase();if(opt.noms[e.code]!==n){opt.noms[e.code]=n;garder();return true}}return false}
+export const permise=e=>e.code&&!['Escape','ControlLeft','ControlRight','AltLeft','AltRight','MetaLeft','MetaRight','ContextMenu','Unidentified'].includes(e.code)&&!/^F\d/.test(e.code)&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
+// Attribue une touche ; si elle servait déjà ailleurs, les deux actions échangent leurs touches.
+export function attribuer(j,a,code){const T=opt.touches,avant=T[j][a],ech=partage(T,j,a,code);T[j][a]=code;if(ech){T[ech[0]][ech[1]]=avant;if(partage(T,ech[0],ech[1],avant)){const p=partage(T,ech[0],ech[1],avant);T[ech[0]][ech[1]]=code;T[j][a]=avant;return{refus:p}}}garder();return ech}
+export function reinitialiser(j){const T=opt.touches,D=DEFAUT[j],autre=T[1-j],pris=new Set(Object.values(D));T[j]={...D};
+  if(Object.values(autre).some(c=>pris.has(c)))T[1-j]={...DEFAUT[1-j]};garder()} // évite deux actions sur la même touche
+
+const held=new Set(),taps=new Set(); // taps : appuis brefs gardés jusqu'à la prochaine image
+const libre=c=>!opt.touches.some(k=>Object.values(k).includes(c));
+// certains claviers virtuels ne donnent pas de code : on se rabat sur la lettre
+const depuisLettre=k=>k===' '?'Space':/^[a-z]$/i.test(k||'')?Object.keys(AZERTY).find(c=>AZERTY[c]===k.toUpperCase())||'Key'+k.toUpperCase():k||'';
+const code=c=>c==='KeyM'&&libre('KeyM')?'Semicolon':c==='Space'&&libre('Space')?opt.touches[0].u:c; // la barre d'espace fait aussi sauter // le M marche en AZERTY comme en QWERTY
+export const relacher=()=>{held.clear();taps.clear()}, videAppuis=()=>taps.clear();
+export function appui(e){const c=code(e.code||depuisLettre(e.key));if(libre(c))return false;held.add(c);if(!e.repeat)taps.add(c);return true}
+export const releve=e=>held.delete(code(e.code||depuisLettre(e.key)));
+export function action(e){const c=code(e.code);for(const i of [0,1])for(const [a] of ACTIONS)if(opt.touches[i][a]===c)return[i,a];return null}
+export const estTenue=()=>[...held];
+// Une manette ne compte qu'après un vrai appui sur un de ses boutons, et seulement si le navigateur la reconnaît :
+// certains casques, volants ou pilotes se font passer pour une manette au stick bloqué, ce qui ferait avancer le combattant tout seul.
+const vues=new Map();
+function manettes(){let L=[];if(!opt.manettes)return L;try{L=[...(navigator.getGamepads?.()||[])].filter(p=>p&&p.connected!==false&&p.mapping==='standard')}catch(e){}
+  return L.filter(p=>{let v=vues.get(p.index);if(!v)vues.set(p.index,v={repos:false,ok:false,ax:[0,0]});const b=[0,1,2,3,4,5,9,12,13,14,15].some(n=>p.buttons[n]?.pressed);if(!b)v.repos=true;else if(v.repos&&!v.ok){v.ok=true;v.ax=[0,1].map(i=>Math.abs(p.axes[i]||0)>.3?p.axes[i]:0)}return v.ok})}
+// comme dans les jeux de combat à plateformes : A sauter, X attaque, Y coup puissant, B prendre ou jeter, gâchettes esquive ; RB jutsu, LB ultime, clic d'un stick grappin
+export function manette(i){
+  const p=manettes()[i];if(!p)return null;const r=vues.get(p.index).ax,b=n=>!!p.buttons[n]?.pressed,x=(p.axes[0]||0)-r[0],y=(p.axes[1]||0)-r[1];
+  const m={l:x<-.45||b(14),r:x>.45||b(15),u:b(0),up:y<-.5||b(12),d:y>.5||b(13),a:b(2),h:b(3),e:b(1),o:b(6)||b(7),s:b(5),x:b(4),g:b(10)||b(11),menu:b(9)};if(Object.values(m).some(Boolean)){auPad=true;sony=/054c|dualshock|dualsense|playstation|wireless controller/i.test(p.id)}return m}
+// dernier appareil utilisé : l'affichage montre ses boutons à lui
+let auPad=false,sony=false;for(const e of ['keydown','pointerdown'])globalThis.addEventListener?.(e,()=>{auPad=false},true);
+export const padActif=()=>auPad;
+export const MANETTE=[['Se déplacer',['stick']],['Sauter',['A']],['Attaque rapide',['X']],['Coup puissant',['Y']],['Prendre, jeter ou lâcher',['B']],['Esquive',['LT','RT']],['Jutsu (bas pour le second)',['RB']],['Ultime (bas pour l’éveil)',['LB']],['Grappin',['clic']],['Pause',['menu']]];
+const PS={A:'✕',B:'○',X:'□',Y:'△',LT:'L2',RT:'R2',LB:'L1',RB:'R1',menu:'Options',stick:'Stick gauche',clic:'L3 / R3'},XB={menu:'Menu',stick:'Stick gauche',clic:'Clic du stick'};
+export const bouton=(b,ps=sony)=>(ps?PS:XB)[b]||b;export const estSony=()=>sony;
+const DE={l:'stick',r:'stick',u:'A',d:'stick',a:'X',s:'RB',x:'LB',e:'B'};
+export const nomAction=a=>auPad?bouton(DE[a]):nomTouche(opt.touches[0][a]);
+// la manette vibre quand un coup porte (réglage « Secousses »)
+export function vibrer(force,ms){if(!opt.secousse)return;for(const p of manettes())try{p.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:Math.min(1,force),weakMagnitude:Math.min(1,force*.7)})?.catch?.(()=>{})}catch(e){}}
+export function human(i){const k=opt.touches[i],I={n:{}};for(const a in k){I[a]=held.has(k[a])||taps.has(k[a]);if(taps.has(k[a]))I.n[a]=true}I.up=I.u;const m=manette(i);if(m)for(const a in m)I[a]=I[a]||m[a];return I}

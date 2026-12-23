@@ -1,0 +1,11 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Dojo</title><link rel="stylesheet" href="style.css"></head><body class="attente">
+<aside id="cote"><div class="marque"><img src="dojo.webp" alt=""><b>Dojo</b></div><nav id="nav"></nav><h2>Tes jeux</h2><div id="mini"></div><div id="bas"></div></aside>
+<header id="haut"><button id="retour" aria-label="Retour" data-a="retour"></button><label id="rech"><i></i><input id="q" placeholder="Rechercher un jeu ou un ami" spellcheck="false" autocomplete="off"></label><div class="tire"></div><button id="bamis" data-a="amis" aria-label="Amis"><i></i><em hidden></em></button><button id="bmsg" data-a="msg" aria-label="Messages"><i></i><em hidden></em></button><button id="bmoi" data-a="menu" aria-label="Ton compte"></button></header>
+<main id="page" tabindex="-1"></main>
+<div id="menu" hidden></div><div id="res" hidden></div>
+<div id="voile" data-a="ferme" hidden></div>
+<section id="social" aria-label="Panneau social" inert><header><div class="onglets" role="tablist"><button role="tab" data-a="amis"><i></i>Amis</button><button role="tab" data-a="msg"><i></i>Messages<em hidden></em></button></div><button class="croix" data-a="ferme" aria-label="Fermer"></button></header>
+  <div id="so"></div><form id="ajout" hidden><input id="qui" maxlength="20" placeholder="Pseudo ou code ami" spellcheck="false" autocomplete="off"><button>Envoyer</button><p id="ajdit" role="status"></p></form><div id="soliste"></div><form id="ecrit" hidden><input id="mot" maxlength="300" placeholder="Écris un message" autocomplete="off"><button aria-label="Envoyer"></button></form></section>
+<section id="entree" hidden><div class="art"><img alt=""><img alt=""><p><img src="dojo.webp" alt=""><b>Dojo</b></p></div><div class="feuille"><div id="forme"></div></div></section>
+<div id="bulles" aria-live="polite"></div><dialog id="boite"></dialog>
+<script src="salon.js"></script><script src="serveur.js"></script><script type="module" src="ui.js"></script></body></html>

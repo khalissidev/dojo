@@ -1,0 +1,25 @@
+// Mode classé : six rangs, trois paliers de 100 points par rang (sauf le dernier), logos et calcul des points.
+const PALIER=100,ROMAIN=['III','II','I'];
+// nom, points pour y entrer, couleur, couleur sombre, signe, poids d'une défaite
+export const RANGS=[['Éveillé',0,'#b9c4d6','#3b4354','初',.6],['Rōnin',300,'#5fd08a','#114a33','浪',.8],['Shinobi',600,'#4db4ff','#123a78','忍',1],['Samouraï',900,'#c07bff','#3f1378','侍',1],['Shōgun',1200,'#ff5a4a','#6a0f16','将',1.1],['Zen',1500,'#ffd45c','#7a4306','禅',1.2]];
+const n=RANGS.length-1;
+export function rang(pz){let i=0;while(i<n&&pz>=RANGS[i+1][1])i++;const [nom,a,c]=RANGS[i];if(i===n)return{i,nom,div:'',titre:nom,c,suite:1,reste:0,prochain:''};
+  const p=Math.floor((pz-a)/PALIER),dans=pz-a-p*PALIER,suivant=p<2?`${nom} ${ROMAIN[p+1]}`:RANGS[i+1][0]+(i+1<n?' III':'');return{i,nom,div:ROMAIN[p],titre:`${nom} ${ROMAIN[p]}`,c,suite:dans/PALIER,reste:PALIER-dans,prochain:suivant}}
+// points d'une partie : l'écart de niveau, la série de victoires et une partie sans perdre de vie comptent ; contre un robot, gains et pertes comptent pour 60 %
+export function calcul({pz,serie=0},gagne,lui,{robot=false,parfait=false}={}){const e=Math.max(-5,Math.min(5,(lui-pz)/PALIER)),R=RANGS[rang(pz).i],L=[];let g;
+  if(gagne){const b=Math.round(24+e*2),s=serie>=1?Math.min(15,5*serie):0,p=parfait?5:0;L.push(['Victoire',b]);if(s)L.push([`Série de ${serie+1}`,s]);if(p)L.push(['Sans perdre de vie',p]);g=b+s+p;if(robot){const r=Math.round(g*.6);L.push(['Contre un robot',r-g]);g=r}}
+  else{g=-Math.max(6,Math.round((22-e*2)*R[5]));L.push(['Défaite',g]);if(robot){const r=Math.round(g*.6);L.push(['Contre un robot',r-g]);g=r}if(pz+g<0){L.push(['Zéro point au minimum',-pz-g]);g=-pz}} // on peut redescendre d'un rang
+  return{gain:g||0,detail:L}}
+// ---------- logos ----------
+const poly=(k,r,R0=0,r2=null)=>Array.from({length:r2?k*2:k},(_,i)=>{const a=(i/(r2?k*2:k))*6.28318+R0,q=r2&&i%2?r2:r;return`${(50+Math.sin(a)*q).toFixed(1)} ${(50-Math.cos(a)*q).toFixed(1)}`}).join(' ');
+const lame=(a)=>`<g transform="rotate(${a} 50 50)"><path d="M47.500 4L50-3l2.500 7v70h-5z" fill="#f2f5fb"/><path d="M50-3l2.500 7v70H50z" fill="#aab4c6"/><path d="M40 73h20v4.500H40z" fill="url(#G)"/><path d="M47 77.500h6V97h-6z" fill="var(--s)"/></g>`;
+const FORME=[
+  `<circle cx="50" cy="50" r="38" fill="var(--s)" stroke="url(#G)" stroke-width="6"/>`,
+  `<path d="M8 60q10-13 21-3t21 0 21 0 21 3l-9 22H17z" fill="url(#G)" opacity=".85"/><polygon points="${poly(4,45)}" fill="var(--s)" stroke="url(#G)" stroke-width="6" stroke-linejoin="round"/>`,
+  `<polygon points="${poly(4,50,.0,19)}" fill="url(#G)"/><polygon points="${poly(4,40,.7854,17)}" fill="var(--c)" opacity=".5"/><circle cx="50" cy="50" r="28" fill="var(--s)" stroke="url(#G)" stroke-width="4"/>`,
+  `${lame(45)}${lame(-45)}<path d="M50 12l31 11v26q0 27-31 41Q19 76 19 49V23z" fill="var(--s)" stroke="url(#G)" stroke-width="6" stroke-linejoin="round"/>`,
+  `<path d="M50 34C36 30 22 20 15 0 5 24 14 46 34 52zM50 34C64 30 78 20 85 0c10 24 1 46-19 52z" fill="url(#G)"/><path d="M12 50l76 0-8 32-14 14H34L20 82z" fill="var(--c)" opacity=".55"/><polygon points="${poly(6,38)}" transform="translate(0 7)" fill="var(--s)" stroke="url(#G)" stroke-width="6" stroke-linejoin="round"/><circle cx="50" cy="15" r="7" fill="#fff3c8"/>`,
+  `<polygon points="${poly(12,52,0,37)}" fill="url(#G)"/><path d="M4 44Q-8 66 10 86q0-16 12-22zM96 44q12 22-6 42 0-16-12-22z" fill="#fff0b8"/><circle cx="50" cy="50" r="35" fill="var(--s)"/><path d="M62 21A31 31 0 1 0 79 40" fill="none" stroke="#fff6dc" stroke-width="6.500" stroke-linecap="round"/>`];
+let num=0;
+export function embleme(pz,t=44,seul=null){const r=seul===null?rang(pz):{i:seul,titre:RANGS[seul][0],div:''},[,,c,s,k]=RANGS[r.i],id='rg'+(++num%400),y=r.i===4?66:59.5;
+  return`<svg class="blason" width="${t}" height="${t}" viewBox="-6 -6 112 112" role="img" aria-label="${r.titre}" style="--c:${c};--s:${s}"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="${s}"/></linearGradient></defs>${FORME[r.i].replaceAll('url(#G)',`url(#${id})`)}<text x="50" y="${y}" text-anchor="middle" dominant-baseline="${'auto'}" font-family="'Yuji Boku','Yu Mincho',serif" font-size="${r.i===5?34:r.i===2?30:36}" fill="#fff" dy=".08em">${k}</text></svg>`}

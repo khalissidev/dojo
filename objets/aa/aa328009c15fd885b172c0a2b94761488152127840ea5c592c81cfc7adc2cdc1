@@ -1,0 +1,32 @@
+// Le lobby du menu : le groupe en haut à gauche, les notifications et les messages en bas à gauche, et l'annonce d'une invitation.
+import {CHARS} from './fiches.js';
+import {S,moi,membres,amis,rejoindreInvitation,envoyerMessage,quitterGroupe,lireNotifs,retirerNotif,chefGroupe,EXPIRE} from './social.js';
+import {EMOTES,dessin,gagneE} from './emotes.js';
+import {C} from './compte.js';
+const $=i=>document.getElementById(i),ec=t=>String(t??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+let X=null,ouvert=false,a='',emo=false,annonce=null,vuAnn=new Set();
+const mets=(q,h)=>{if(q.dataset.h!==h){q.dataset.h=h;q.innerHTML=h;return true}};
+const age=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'à l’instant':`il y a ${m} minute${m>1?'s':''}`};
+const visage=p=>X.P()[CHARS[p.k||0].id].buste;
+export function installerSalon(x){X=x;
+  $('ntbouton').onclick=()=>{ouvert=!ouvert;emo=false;X.clic();if(ouvert)lireNotifs();peindreSalon()};
+  $('ntliste').onclick=e=>{const b=e.target.closest('button');if(!b)return;const {i,r,f}=b.dataset;if(i)entrer(i);if(f){X.clic();retirerNotif(f)}if(r){X.clic();a=r;peindreSalon();$('nttexte').focus()}peindreSalon()};
+  $('ntform').onsubmit=e=>{e.preventDefault();const t=$('nttexte').value;if(!a)return;const r=envoyerMessage(a,t);$('ntinfo').textContent={ok:'Envoyé.',absent:'Cet ami n’est pas en ligne.',vite:'Doucement, une seconde.',vide:'',ami:'Il faut être amis des deux côtés.'}[r];if(r==='ok')$('nttexte').value='';X.clic()};
+  $('ntami').onchange=()=>{a=$('ntami').value};$('ntemo').onclick=()=>{emo=!emo;X.clic();peindreSalon()};
+  $('ntemotes').onclick=e=>{const b=e.target.closest('[data-e]');if(!b||!a)return;const r=envoyerMessage(a,'em:'+b.dataset.e);$('ntinfo').textContent=r==='ok'?'Envoyé.':r==='vite'?'Doucement, une seconde.':'Cet ami n’est pas en ligne.';emo=false;X.clic();peindreSalon()};
+  $('groupe').onclick=e=>{const b=e.target.closest('button');if(!b)return;X.clic();const g=b.dataset.g;if(g==='plus')X.amis();if(g==='quitter')quitterGroupe();if(g==='mode')X.jouer();peindreSalon()};
+  $('oui').onclick=()=>{if(annonce)entrer(annonce.id)};$('non').onclick=()=>{X.clic();annonce=null;peindreSalon()};setInterval(peindreSalon,1000)}
+function entrer(id){const r=rejoindreInvitation(id);X.valide();annonce=null;if(r==='ok'){ouvert=false;X.lobby()}else X.dire({expire:'Cette invitation a expiré.',plein:'Ce groupe est complet.',parti:'Ce groupe n’existe plus.'}[r]||'');peindreSalon()}
+export function peindreSalon(){if(!X)return;const e=X.ecran(),N=S.notifs,neuf=N.filter(n=>!n.lu).length;
+  // annonce d'une invitation, partout sauf en combat
+  for(const n of N)if(n.ty==='inv'&&!vuAnn.has(n.id)&&Date.now()-n.t<EXPIRE){vuAnn.add(n.id);annonce={...n,fin:Date.now()+12000};X.signal()}
+  if(annonce&&(Date.now()>annonce.fin||!N.some(n=>n.id===annonce.id)))annonce=null;$('defi').hidden=!annonce||['combat','versus','avant'].includes(e);if(annonce)mets($('defiq'),`<img src="${visage(annonce.p)}" alt=""><p><b>${ec(annonce.p.n)}</b>t’invite dans son groupe</p>`);
+  if(e!=='menu'){ouvert=false;return}
+  // groupe
+  const M=S.groupe?membres():[],chef=chefGroupe(),jeSuis=!S.groupe||chef?.moi;const L=M.length?M:[{moi:true,n:moi.pseudo||'Toi',k:moi.perso}];
+  mets($('groupe'),`<ul>${L.map(p=>`<li class="${p.moi?'moi':''}"><span><img src="${visage(p)}" alt=""></span><b>${ec(p.n||'Toi')}</b>${M.length&&p.code===chef?.code?'<em>Chef</em>':''}</li>`).join('')}${L.length<4?'<li class="plus"><button data-g="plus" aria-label="Inviter un ami"><span>+</span><b>Inviter</b></button></li>':''}</ul>${M.length?`<div class="gmode">${jeSuis?'<button data-g="mode" class="fort">Choisir un mode</button>':`<span>${ec(chef?.n||'Le chef')} choisit le mode</span>`}<button data-g="quitter">Quitter</button></div>`:''}`);
+  // notifications
+  $('ntbouton').classList.toggle('neuf',neuf>0);mets($('ntbouton'),`Notifications${neuf?`<em>${neuf}</em>`:''}`);$('ntpanneau').hidden=!ouvert;if(!ouvert)return;if(neuf)lireNotifs();
+  mets($('ntliste'),N.length?[...N].reverse().map(n=>{const vieux=Date.now()-n.t>EXPIRE;return n.ty==='inv'?`<li class="inv"><img src="${visage(n.p)}" alt=""><p><b>${ec(n.p.n)}</b> t’a invité <small>${vieux?'Expirée':age(n.t)}</small></p>${vieux?`<button class="mini" data-f="${n.id}">Retirer</button>`:`<button class="mini fort" data-i="${n.id}">Rejoindre</button>`}</li>`:`<li><img src="${visage(n.p)}" alt=""><p><b>${ec(n.p.n)}</b> <small>${age(n.t)}</small>${n.x.startsWith('em:')?dessin(n.x.slice(3)):`<span>${ec(n.x)}</span>`}</p><button class="mini" data-r="${n.p.code}">Répondre</button></li>`}).join(''):'<li class="rien">Rien pour le moment. Les invitations et les messages de tes amis arrivent ici.</li>');
+  const A=amis().amis.filter(p=>p.lien==='ami'&&p.etat!=='absent');if(!A.some(p=>p.code===a))a=A[0]?.code||'';$('ntform').hidden=!A.length;if(mets($('ntami'),A.map(p=>`<option value="${p.code}">${ec(p.n)}</option>`).join('')))$('ntami').value=a;if($('ntami').value!==a)$('ntami').value=a;
+  $('ntemotes').hidden=!emo||!A.length;if(emo)mets($('ntemotes'),EMOTES.filter(q=>gagneE(q.id,C.prog)).map(q=>`<button data-e="${q.id}">${dessin(q.id)}</button>`).join(''))}
