@@ -1,0 +1,19 @@
+// Armes en 3D fournies toutes faites : on les met à la place de l'arme modelée, avec leurs effets animés.
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {temps} from './lieux.js';
+const FICHIERS={kage:()=>import('./arme-kage.js'),neon:()=>import('./arme-neon.js'),arctique:()=>import('./arme-arctique.js'),obsidienne:()=>import('./arme-obsidienne.js'),or:()=>import('./arme-or.js'),sakura:()=>import('./arme-sakura.js'),kitsune:()=>import('./arme-kitsune.js'),galaxie:()=>import('./arme-galaxie.js'),vagues:()=>import('./arme-vagues.js'),neant:()=>import('./arme-neant.js'),magma:()=>import('./arme-magma.js'),oni:()=>import('./arme-oni.js'),dragon:()=>import('./arme-dragon.js'),prisme:()=>import('./arme-prisme.js'),tigre:()=>import('./arme-tigre.js')},POSE={kage:[1.08,0.11,0],neon:[1.2,0.11,0],arctique:[1.05,0.05,0],obsidienne:[1.28,0.11,0],or:[1.28,0.11,0],sakura:[1.28,0.11,0],kitsune:[1.2,0.11,0],galaxie:[1.25,0.1,3.1416],vagues:[1.12,0.05,0],neant:[1.15,0.11,0],magma:[1.05,0.11,0],oni:[1.18,0.11,0],dragon:[1.2,0.11,0],prisme:[1.2,0.11,0],tigre:[1.4,0.05,0]},M={},enCours={};
+const rampe=new T.DataTexture(new Uint8Array([120,190,255]),3,1,T.RedFormat);rampe.minFilter=rampe.magFilter=T.NearestFilter;rampe.needsUpdate=true;
+export const speciale=id=>!!FICHIERS[id];
+export const modeleCharge=id=>!!M[id];
+export const chargerModele=id=>M[id]?Promise.resolve(M[id]):enCours[id]||(enCours[id]=FICHIERS[id]().then(async m=>{const g=await new GLTFLoader().parseAsync(await new Response(new Blob([Uint8Array.from(atob(m.default),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer(),'');g.scene.getObjectByName('saya')?.removeFromParent(); // le fourreau ne suit pas la main
+  g.scene.traverse(o=>{if(!o.isMesh)return;const a=o.material,fx=o.name.startsWith('fx_')||a.isMeshBasicMaterial;if(a.userData.fait){o.material=a.userData.fait;return}
+    if(!fx)o.material=new T.MeshToonMaterial({map:a.map,gradientMap:rampe,emissive:'#ffffff',emissiveMap:a.emissiveMap,emissiveIntensity:1.1});else{a.depthWrite=false;a.toneMapped=true;if(a.userData.blend==='add')a.blending=T.AdditiveBlending}
+    const n=o.material;n.userData={...a.userData};if(n.userData.scroll)for(const t of [n.map,n.emissiveMap])if(t)t.wrapS=t.wrapT=T.RepeatWrapping;a.userData.fait=n});
+  return M[id]={scene:g.scene,clip:g.animations[0]}}).catch(e=>{delete enCours[id];throw e}));
+const q=new T.Quaternion(),p=new T.Vector3(),s=new T.Vector3(),r=new T.Quaternion();
+function monter(G,id){const m=M[id],o=m.scene.clone(),mx=m.clip&&new T.AnimationMixer(o);if(mx)mx.clipAction(m.clip).play();{const [k,y,a]=POSE[id];o.scale.setScalar(k);o.position.y=y;o.rotation.y=a}let vu=-1,tete=null;
+  o.traverse(e=>{if(!e.isMesh)return;const fx=e.material.isMeshBasicMaterial,D=e.material.userData;e.castShadow=!fx;tete??=e;
+    e.onBeforeRender=(R,S,cam)=>{const t=temps.value;if(e===tete&&mx&&t!==vu){vu=t;mx.setTime(t%m.clip.duration)}if(D.scroll)for(const x of [e.material.map,e.material.emissiveMap])if(x)x.offset.set(-D.scroll[0]*t%1,-D.scroll[1]*t%1);
+      if(D.billboard){e.matrixWorld.decompose(p,q,s);cam.getWorldQuaternion(r);e.matrixWorld.compose(p,r,s)}}});G.add(o)}
+export function habiller(G,id){G.clear();if(M[id])monter(G,id);else chargerModele(id).then(()=>monter(G,id)).catch(()=>{});return G}

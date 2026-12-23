@@ -1,0 +1,63 @@
+// Camouflages d'armes : douze estampes japonaises (peau-*.webp), et la façon de les obtenir. Un camouflage gagné va sur toutes les armes.
+import * as T from 'three';
+const V=t=>p=>p.v[t]||0,L=l=>p=>p.lieux[l]||0;
+// r : rareté ; niv : niveau à atteindre, sinon mission t avec son objectif n
+export const RARETES=['Commun','Rare','Épique','Légendaire'],CRAR=['#aeb8c9','#3f9bff','#b45cff','#ffb92e'];
+export const PEAUX=[
+  {id:'',nom:'Acier d’origine',r:0},
+  {id:'foret',nom:'Bambou',r:0,niv:3},{id:'desert',nom:'Dunes',r:0,niv:6},{id:'urbain',nom:'Damier',r:0,niv:9},
+  // les armes en 3D : chacune remplace une seule arme. À débloquer en jouant :
+  {id:'sakura',nom:'Sakura',r:1,arme:'epee',t:'Gagne 12 combats à Hanagumo',n:12,f:L('japon')},
+  {id:'arctique',nom:'Kanabō de givre',r:1,arme:'hache',t:'Gagne 12 combats à Shirogane',n:12,f:L('neige')},
+  {id:'vagues',nom:'Grande vague',r:1,arme:'lance',t:'Touche 120 fois avec un objet jeté',n:120,f:V('objets')},
+  {id:'tigre',nom:'Tantō du tigre',r:1,arme:'dagues',niv:15},
+  {id:'galaxie',nom:'Nuit filante',r:2,arme:'kusarigama',t:'Gagne 30 combats en 2 contre 2',n:30,f:V('vdeux')},
+  {id:'neon',nom:'Cyber-rōnin',r:2,arme:'epee',t:'Lance 60 ultimes',n:60,f:V('ulti')},
+  // boutique : on les achète avec les ryō gagnés en combat, jamais avec de l'argent
+  {id:'neant',nom:'Néant',r:3,arme:'epee',prix:2500},{id:'prisme',nom:'Séraphin',r:3,arme:'epee',prix:2200},{id:'dragon',nom:'Ryūjin',r:3,arme:'epee',prix:2000},{id:'kitsune',nom:'Kitsune',r:3,arme:'epee',prix:1800},
+  {id:'or',nom:'Or du shogun',r:3,arme:'epee',prix:1800},{id:'magma',nom:'Odachi des flammes',r:3,arme:'epee',prix:1600},{id:'obsidienne',nom:'Foudre noire',r:2,arme:'epee',prix:1400},{id:'oni',nom:'Oni',r:2,arme:'epee',prix:1200},
+  {id:'momiji',nom:'Érables',r:1,prix:400},{id:'fuji',nom:'Mont Fuji',r:1,prix:400},{id:'manga',nom:'Planche manga',r:1,prix:500},{id:'koi',nom:'Carpes koï',r:2,prix:900},
+  // réservées à un joueur : a, son pseudo
+  {id:'kage',nom:'Kage',r:3,a:'fff',arme:'epee'}];
+// passées des défis à la boutique : qui les avait déjà gagnées les garde (fait une seule fois par compte)
+const AVANT={magma:p=>(p.v.ejections||0)>=250,obsidienne:p=>niveau(p.v.xp||0).n>=24,or:p=>(p.v.degats||0)>=60000,prisme:p=>niveau(p.v.xp||0).n>=35};
+export const garderAcquis=p=>{if(p.v.mig419)return;p.v.mig419=1;p.achats||={};for(const k in AVANT)if(AVANT[k](p)&&!p.achats[k])p.achats[k]=1};
+export const auteur={nom:()=>''};
+export const VITRINE=PEAUX.filter(p=>p.prix);
+// une offre par jour, la même pour tout le monde : un quart de moins
+export const jour=()=>{const d=new Date();return Math.floor((d-d.getTimezoneOffset()*60000)/864e5)};
+export const offre=()=>VITRINE[(jour()*3)%VITRINE.length].id;
+export const cout=p=>p.id===offre()?Math.round(p.prix*.75/10)*10:p.prix;
+export const peau=id=>PEAUX.find(p=>p.id===id);
+// niveau : 100 XP pour le premier, 20 de plus à chaque fois
+export function niveau(xp){let n=1,b=100;while(xp>=b&&n<99){xp-=b;n++;b+=20}return{n,dans:xp,pour:b}}
+export const gagnee=(id,prog)=>{const p=peau(id);return!!p&&(!id||(p.a?auteur.nom().trim().toLowerCase()===p.a:p.prix||prog.achats?.[id]?!!prog.achats?.[id]:p.niv?niveau(prog.v.xp||0).n>=p.niv:p.f(prog)>=p.n))};
+export const avance=(p,prog)=>p.a?[1,1]:p.prix||prog.achats?.[p.id]?[prog.achats?.[p.id]?1:0,1]:p.niv?[Math.min(p.niv,niveau(prog.v.xp||0).n),p.niv]:[Math.min(p.n,p.f(prog)),p.n];
+export const lirePeaux=o=>{const r={};if(o&&typeof o==='object')for(const k of Object.keys(o).slice(0,20))if(/^[a-z]{2,12}$/.test(k)&&o[k]&&typeof o[k]==='string'&&peau(o[k])&&(!peau(o[k]).arme||peau(o[k]).arme===k))r[k]=o[k];return r};
+
+// ---------- matières ----------
+import {temps} from './lieux.js';
+import {speciale,habiller,chargerModele} from './modeles.js';
+// les modèles portés dans ce combat, chargés avant qu'il commence
+export const prets=L=>Promise.all((L||[]).flatMap(o=>Object.values(o||{})).filter(speciale).map(id=>chargerModele(id).catch(()=>{})));
+// lueur du motif, couleur des runes, poignée, couleur de l'éclat qui parcourt l'arme (épiques et légendaires)
+const STYLE={foret:[0,'#d8ff9a','#1d4a30'],desert:[0,'#ffe0a0','#5a2c20'],urbain:[0,'#7ff0d8','#141a24'],arctique:[.12,'#c8f2ff','#173a78'],sakura:[.12,'#ff9cc8','#4a1748'],vagues:[.06,'#bfe6ff','#0b2654'],tigre:[.05,'#ffd070','#1a0d0a'],
+  magma:[.75,'#ffb040','#1a0810','#ffe08a'],galaxie:[.65,'#bfe0ff','#160f44','#cfeaff'],obsidienne:[.8,'#c49bff','#0c0818','#b98aff'],or:[.35,'#ffe9a0','#5e1010','#fff3c0'],prisme:[.55,'#ffffff','#3a2a7a','#ffffff'],
+  momiji:[.1,'#ffcf5a','#4a1410'],fuji:[.08,'#ffd0a8','#16265e'],manga:[.05,'#ff5a68','#15121c'],koi:[.35,'#a8f4ee','#0b3a4a','#d8fffa'],neon:[.8,'#ff7ac8','#0e0728','#7af0ff'],oni:[.5,'#ff9a3a','#2a0810','#ffc86a'],kitsune:[.6,'#9adcff','#0f2256','#eafcff'],dragon:[.45,'#b8ffb0','#0b3a30','#ffe9a0']};
+// couleur des coups portés avec chaque apparence
+export const teintes={...Object.fromEntries(Object.entries(STYLE).map(([k,v])=>[k,v[1]])),sakura:'#ff8fc4',arctique:'#a8e8ff',vagues:'#3f8fff',tigre:'#ff8a2a',galaxie:'#8f86ff',neon:'#2fe6f5',neant:'#a040ff',prisme:'#ffe08a',dragon:'#2fe0a0',kitsune:'#3f9bff',or:'#ffc531',magma:'#ff5a1c',obsidienne:'#9a4dff',oni:'#ff3a24',kage:'#17101f'};
+export const image=id=>new URL(`./peau-${id}.webp`,import.meta.url).href;
+const cM={},rampe=(()=>{const t=new T.DataTexture(new Uint8Array([120,190,255]),3,1,T.RedFormat);t.minFilter=t.magFilter=T.NearestFilter;t.needsUpdate=true;return t})();
+function matieres(id){if(cM[id])return cM[id];const [lu,ru,po,ec]=STYLE[id],t=new T.TextureLoader().load(image(id));t.colorSpace=T.SRGBColorSpace;t.wrapS=T.MirroredRepeatWrapping;t.wrapT=T.RepeatWrapping;t.anisotropy=8;
+  const a=new T.MeshToonMaterial({map:t,gradientMap:rampe,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:.12+lu*.7});
+  if(ec){const u={uT:temps,ec:{value:new T.Color(ec)}};a.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.fragmentShader='uniform float uT;uniform vec3 ec;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      {float b=fract(vMapUv.y*.55+vMapUv.x*.18-uT*.32);totalEmissiveRadiance+=ec*(step(.90,b)*step(b,.955)*.85+step(.968,b)*step(b,.982)*.6);totalEmissiveRadiance*=.9+.12*sin(uT*3.);}`)};a.customProgramCacheKey=()=>'peau-eclat'}
+  return cM[id]={a,b:new T.MeshToonMaterial({color:po,gradientMap:rampe}),ru:new T.Color(ru),L:{}}}
+// habille une arme déjà modelée : l'estampe entoure chaque pièce sur toute sa largeur et court le long de l'arme
+export function peindre(G,id){if(speciale(id))return habiller(G,id);if(!id||!STYLE[id])return G;const M=matieres(id);G.updateWorldMatrix(true,true);G.traverse(o=>{if(!o.isMesh)return;const m=o.material;
+    if(m.isMeshBasicMaterial){o.material=M.L[m.uuid]||(M.L[m.uuid]=Object.assign(m.clone(),{color:M.ru.clone().multiplyScalar(2.1)}));return}
+    if(!m.isMeshStandardMaterial)return;if(!(m.metalness>.5||m.clearcoat>0)){o.material=M.b;return}
+    const q=o.geometry=o.geometry.clone(),P=q.attributes.position,n=P.count,U=new Float32Array(n*2),R=new T.Matrix4().copy(G.matrixWorld).invert().multiply(o.matrixWorld),A=new Float32Array(n*3),v=new T.Vector3(),b=new T.Box3();
+    for(let i=0;i<n;i++){v.fromBufferAttribute(P,i).applyMatrix4(R);b.expandByPoint(v);v.toArray(A,i*3)}const dx=b.max.x-b.min.x,dz=b.max.z-b.min.z,k=dx>=dz?0:2,l=Math.max(dx,dz,.05),w=Math.min(l,.34),mi=k?b.min.z:b.min.x;
+    for(let i=0;i<n;i++){U[i*2]=(A[i*3+k]-mi)/Math.max(w,l>.34?.34:w);U[i*2+1]=(A[i*3+1]+1)/(w*4)}q.setAttribute('uv',new T.BufferAttribute(U,2));o.material=M.a});return G}
+export const liberer=G=>G.traverse(o=>{if(o.isMesh&&o.material&&Object.values(cM).some(M=>M.a===o.material))o.geometry.dispose()});
