@@ -71,6 +71,9 @@ function visage(tx,mode){const m=new T.MeshBasicMaterial({map:tx||null,transpare
 function contour(l=.0032){const m=new T.MeshBasicMaterial({color:'#1a0f1c',side:T.BackSide});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\ntransformed+=normalize(normal)*${l};`)};m.customProgramCacheKey=()=>'contour'+l;return m}
 
 const BASE={};
+// sur téléphone, on ne garde en mémoire que les combattants utiles
+export const charge=k=>!!BASE[modele(k)],charges=()=>Object.keys(BASE),leModele=k=>modele(k);
+export function decharger(m){const B=BASE[m];if(!B)return;delete BASE[m];for(const k in B.tex)B.tex[k].dispose();B.scene.traverse(o=>{o.geometry?.dispose();o.skeleton?.dispose();for(const x of [].concat(o.material||[]))x.dispose()})}
 export async function charger(k){k=modele(k);if(BASE[k])return;const A=(await import(`./perso-${k}.js`)).default;const g=await new GLTFLoader().parseAsync(octets(A.glb),'');const tex={};
   await Promise.all(Object.entries(A.tex).map(async([n,u])=>{const t=await new T.TextureLoader().loadAsync(u);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;tex[n]=t}));fusionner(g.scene);BASE[k]={scene:g.scene,tex}}
 // Les modèles sont livrés en plus de cent morceaux : on regroupe ceux qui ont la même matière (dix fois moins d'appels de dessin)
@@ -181,6 +184,7 @@ export class Pantin{
       if(k>0){v3.copy(r.t).sub(r.p).multiplyScalar(1-r.d);v3.clampLength(0,.12);r.p.copy(r.t);r.t.add(v3).addScaledVector(v2,r.r*k*s*.6);r.t.y-=r.g*k*s}
       v3.copy(r.t).sub(v1).normalize();const c=v3.dot(v2);if(c<.35)v3.addScaledVector(v2,.35-c+.05).normalize();r.t.copy(v1).addScaledVector(v3,r.l*s);
       q2.setFromUnitVectors(v2,v3).multiply(q1);n.parent.getWorldQuaternion(q1);n.quaternion.copy(q1.invert().multiply(q2));n.updateMatrix();n.matrixWorld.multiplyMatrices(P,n.matrix)}}
+  detruire(){this.liberer();for(const m of this.mats)m.dispose();this.g.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()})}
   liberer(){this.cape?.mesh.removeFromParent();this.g.removeFromParent()}
 }
 const _q3=new T.Quaternion(),_e=new T.Euler(),qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion(),ax1=new T.Vector3(1,0,0),da=new T.Vector3(),db=new T.Vector3(),p1=new T.Vector3(),p2=new T.Vector3(),p3=new T.Vector3();

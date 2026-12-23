@@ -34,7 +34,7 @@ function arreter(){if(cours){const {s,g}=cours,t=ac.currentTime;g.gain.setTarget
 async function joue(){if(!ac||nomC===voulu)return;const n=voulu,moi=++attente;
   if(n.startsWith('moi:')){arreter();nomC=n;fichier(n.slice(4));return}
   if(n&&!T[n]){await calculer(n);if(moi!==attente)return}
-  arreter();nomC=n;if(!n)return;const t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain();s.buffer=T[n];s.loop=n!=='victoire';s.connect(g).connect(gM);g.gain.value=n==='victoire'?1.15:1;s.start(t+.04);cours={s,g}}
+  arreter();nomC=n;if(!n)return;if(document.documentElement.classList.contains('tact'))for(const k in T)if(k!==n&&k!=='menu'&&k!=='victoire'){delete T[k];delete calcul[k]}const t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain();s.buffer=T[n];s.loop=n!=='victoire';s.connect(g).connect(gM);g.gain.value=n==='victoire'?1.15:1;s.start(t+.04);cours={s,g}}
 
 // musiques du joueur : gardées dans son navigateur, jamais envoyées
 export const mesMusiques=[];let lecteur=null,base=null,suite=[];

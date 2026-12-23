@@ -84,7 +84,7 @@ function panorama(t,sc,rr){const c=document.createElement('canvas');c.width=t.im
   for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){const a=(j*c.width+i)*4,b=((c.height-1-j)*c.width+i)*4;for(let k=0;k<3;k++)f[b+k]=Math.pow(p[a+k]/255,2.2)*sc;f[b+3]=1}
   const d=new T.DataTexture(f,c.width,c.height,T.RGBAFormat,T.FloatType);d.mapping=T.EquirectangularReflectionMapping;d.minFilter=d.magFilter=T.LinearFilter;d.needsUpdate=true;const g=new T.PMREMGenerator(rr),r=g.fromEquirectangular(d);
   let h=[0,0,0],b=[0,0,0],nh=0,nb=0;for(let i=0;i<n;i++){const y=(i/c.width|0)/c.height;const w=Math.sin(y*Math.PI);const q=y>.5?h:b;for(let k=0;k<3;k++)q[k]+=Math.min(f[i*4+k],3)*w;if(y>.5)nh+=w;else nb+=w}
-  return{tex:r.texture,haut:h.map(v=>v/nh),bas:b.map(v=>v/nb)}}
+  g.dispose();d.dispose();return{rt:r,tex:r.texture,haut:h.map(v=>v/nh),bas:b.map(v=>v/nb)}}
 
 export async function charger(d,rr,avance=()=>{}){
   const n=d.id,M=await import(`./arene-${n}.js`);avance(.3);const I=M.info,b=await gonfler(octets(M.geo));avance(.45);
@@ -107,7 +107,7 @@ export async function charger(d,rr,avance=()=>{}){
   for(const [i,[z,b0,h,al,c]] of (d.nappes||[]).entries()){const m=new T.Mesh(new T.PlaneGeometry(520,h),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uT:temps,c:{value:c?new T.Color(c).multiplyScalar((d.voile[3]||1)*X):A.u.uV.value},p:{value:new T.Vector4(b0,h,al,i*17.3)}},vertexShader:'varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
     fragmentShader:`uniform float uT;uniform vec3 c;uniform vec4 p;varying vec3 w;${BRUIT}float f(vec2 q){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n2(q);q=q*2.03+vec2(1.7,9.2);a*=.5;}return s;}
     void main(){float v=(w.y-p.x)/p.y;vec2 q=vec2(w.x*.022+uT*.018+p.w,w.y*.075-uT*.006+p.w);float n=f(q+f(q*1.7)*.9);float a=p.z*smoothstep(0.,.32,v)*pow(1.-smoothstep(0.,1.,v+.42*(n-.5)),1.35)*(.55+.75*n);if(a<.004)discard;gl_FragColor=vec4(c,min(a,.96));}`}));m.position.set(0,b0+h/2,z);m.renderOrder=3+i;m.userData.brume=true;G.add(m)}
-  G.visible=false;avance(1);return{M:G,env:E,mob:MOB,X,mer,lampes:A.lampes,flaques:A.flaques,liberer(){G.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});for(const t of [loin,...LM])t.dispose();E.tex.dispose()}}}
+  G.visible=false;avance(1);return{M:G,env:E,mob:MOB,X,mer,lampes:A.lampes,flaques:A.flaques,liberer(){G.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});for(const t of [loin,...LM])t.dispose();E.rt.dispose();if(document.documentElement.classList.contains('tact'))for(const m of Object.values(I.mats))m.c?.dispose?.()}}}
 // tissus : la lumière est calculée point par point, on la répartit entre voisins pour qu'elle glisse sans damier
 const TISSU=new Set(['drap','toile','cuir']);
 function lisser(P,C,n){const c=v=>v*v*.00392,M=new Map(),k=i=>(P[i*4]>>5)*4194304+(P[i*4+1]>>5)*2048+(P[i*4+2]>>5);const F=[1,6];

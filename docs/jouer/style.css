@@ -662,3 +662,4 @@ u.pc_,u.tel_{text-decoration:none}u.tel_,html.tact u.pc_{display:none}html.tact 
 @media(min-aspect-ratio:19/10){#crhaut{max-width:69vw}#crhaut>div{padding-inline:16px}}
 .tactile #debloque,.tactile #lgpan aside{padding-right:var(--sr)}.tactile #lgpan aside{box-sizing:border-box}
 #tb_x small{bottom:-4px!important;z-index:2}.tactile .pan .nm{font-size:44px!important;line-height:1!important}.tactile .pan .stats{gap:3px}.tactile .pan .stats div{font-size:16px}.tactile .pan .atout{font-size:15px;line-height:1.15}
+.tactile :is(#csvue,#bqvue){display:none}.vue2d{position:absolute;left:50%;top:44%;width:min(94%,56vh);height:min(76%,64vh);object-fit:contain;translate:-50% -50%;filter:drop-shadow(0 12px 0 #0b081738);animation:flotte2 5s ease-in-out infinite,surgit .34s cubic-bezier(.1,.9,.2,1) backwards;pointer-events:none}#bqvue[hidden]+.vue2d{display:none}@keyframes flotte2{50%{transform:translateY(-12px) rotate(1.5deg)}}@keyframes surgit{from{opacity:0;scale:.82}}

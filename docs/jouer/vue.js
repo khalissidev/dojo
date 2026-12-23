@@ -2,7 +2,7 @@
 // ici 30 pixels = 1 unité 3D, et le sol de l'arène est à y = 0.
 import * as T from 'three';
 import {teintes} from './peaux.js';
-import {Pantin,FICHES,charger,squelette,teinteVisage,eclairage,duree} from './perso.js';
+import {Pantin,FICHES,charger,charge,charges,decharger,leModele,squelette,teinteVisage,eclairage,duree} from './perso.js';
 import {STYLES,garde,coupFin,coup,bornes} from './gestes.js';
 import {arme,fleche,bombe} from './armes.js';
 import {OBJETS} from './arsenal.js';
@@ -75,8 +75,8 @@ export async function creer(cv,progres){
   // ---- chargement ----
   const qui=Object.keys(FICHES),total=qui.length+1;let fait=0;const un=()=>progres(++fait/total);
   await Promise.race([Promise.all([document.fonts.load('40px "Yuji Boku"','夜虎縛音波壁冬氷凍森蔓茸水霧影火岩震雷天蒼無星流蓮棘血剣光神土風月闇花'),squelette()]),new Promise(r=>setTimeout(r,6000))]).catch(()=>{});
-  await Promise.all([squelette().then(un),...qui.map(async k=>{await charger(k);un()})]);
-  const rr=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});
+  await Promise.all([squelette().then(un),...(document.documentElement.classList.contains('tact')?[]:qui).map(async k=>{await charger(k);un()})]);
+  const rr=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});rr.debug.checkShaderErrors=false;
   rr.shadowMap.enabled=true;rr.shadowMap.type=T.PCFSoftShadowMap;rr.toneMapping=T.NoToneMapping;
   const sc=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.5,900),hemi=new T.HemisphereLight();sc.add(hemi);
   const sol=new T.DirectionalLight();sol.castShadow=true;sol.shadow.mapSize.set(1024,1024);sol.shadow.bias=-.0004;sol.shadow.normalBias=.04;
@@ -226,6 +226,13 @@ export async function creer(cv,progres){
     const t=j.tq=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;j.nom=new T.Sprite(new T.SpriteMaterial({map:t,depthTest:false,transparent:true,toneMapped:false,fog:false}));sc.add(j.nom)}
   function etiquettes(a){J.forEach((j,i)=>{if(!a[i])return;const x=j.ctx;x.fillStyle=a[i]==='TOI'?'#ffc531':EQUIPE[i];x.fillRect(17,13,94,41);x.fillStyle=a[i]==='TOI'?'#15122a':'#fff';x.fillText(a[i],63,49,88);j.tq.needsUpdate=true})}
   const cache={};
+  // téléphone : combattants chargés à la demande, les moins récents sont libérés
+  const usage={},enCharge={};
+  const amener=k=>{const m=leModele(k);usage[m]=performance.now();return charge(k)?Promise.resolve():enCharge[m]||(enCharge[m]=charger(k).finally(()=>delete enCharge[m]))};
+  function elaguer(garde,max){const L=charges().filter(m=>!garde.has(m)).sort((a,b)=>(usage[b]||0)-(usage[a]||0));for(const m of L.slice(Math.max(0,max-garde.size))){
+    for(const k in cache)if(leModele(cache[k].cle)===m){for(const j of J)if(j.p===cache[k]){j.p=null;j.cle=''}cache[k].detruire();delete cache[k]}
+    for(const id in troupe){const q=troupe[id];if(leModele(q.cle)===m){q.detruire();q.om.removeFromParent();q.tr0.forEach(t=>t.o.removeFromParent());delete troupe[id]}}decharger(m)}}
+  async function combattants(cles){if(!MOB)return;await Promise.all(cles.map(amener));elaguer(new Set(cles.map(leModele)),4)}
   function changer(j,cle){if(j.cle===cle)return;if(j.p)sc.remove(j.p.g);const k=cle+j.i;j.p=cache[k]||(cache[k]=Object.assign(new Pantin(cle,EQUIPE[j.i],.55),{ry:0,flash:0}));if(j.p.cape)j.p.cape.neuf=true;sc.add(j.p.g);j.cle=cle;j.reac=null}
   // au début d'un combat, si tout était fluide, on tente un cran plus beau
   function equiper(cles,peaux,armes){if(auto&&bon>900&&niveau>haut){qualite(niveau-1);bon=vues=0;lent=0;surNiveau?.(niveau,haut)}cles.forEach((c,i)=>{const j=J[i];changer(j,c);j.p.peau=peaux?.[i];for(const a of armes)j.p.forger(a);j.p.tenue=null})}
@@ -446,14 +453,14 @@ export async function creer(cv,progres){
     for(const m of colonne)if(m.visible){m.userData.v-=k;m.visible=m.userData.v>0;m.material.uniforms.p.value=clamp(m.userData.v/26,0,1);m.material.uniforms.t.value=st.t}
   }
   // ---- scènes des menus : les combattants posés dans l'arène, filmés librement ----
-  const troupe={};let enScene=false,visage0=null;
+  const troupe={},echecs={};let derniers=[],enScene=false,visage0=null;
   const lampe=new T.DirectionalLight('#fff1e0',0);sc.add(lampe,lampe.target);
   function scene(s,ms){if(!ici)return;fige=null;if(s.studio)entrerStudio(s.studio.id);else sortirStudio();const k=Math.min(4,ms/16.67)*(s.v??1),dt=k/60,st={t:s.t,sec:false,tick:s.t*60|0};
     surveiller(ms,1.25);
     if(!enScene){enScene=true;recul.visible=false;cacher();JU.cacher();if(visage0)teinteVisage(visage0.map(v=>Math.min(1.25,v*1.32)));for(const g of [...depot,...proj,...sceaux])g.visible=false}
     temps.value=s.t;if(!studio&&ici.mob&&ici.fines[0]?.mv)ici.mob.position.x=wx((ici.fines[0].x0+ici.fines[0].x1)/2+decalage(ici.fines[0],st.tick));if(!studio)ici.vie.maj(s.t,k,H*rr.getPixelRatio()/720);
     rr.shadowMap.autoUpdate=PERIODE[niveau]===1;if(PERIODE[niveau]>1&&(imp=(imp+1)%PERIODE[niveau])===0)rr.shadowMap.needsUpdate=true;choc*=Math.pow(.9,k);FU.ab.value=calme?0:choc*.6;FU.ce.value.set(.5,.5);FU.fl.value=0;FU.t.value=s.t%10;FU.gr.value+=(0-FU.gr.value)*.2;
-    const vus=new Set();for(const a of s.acteurs){const id=a.id+a.cle;vus.add(id);let q=troupe[id];if(!q){q=troupe[id]=Object.assign(new Pantin(a.cle,'#ffffff',.5),{neuf:true});q.tr0=[new Trainee(),new Trainee()];q.tr0.forEach(t=>sc.add(t.o));q.om=new T.Mesh(ombres[0].geometry,ombres[0].material.clone());q.om.rotation.x=-Math.PI/2;q.om.renderOrder=1;sc.add(q.om);sc.add(q.g)}
+    if(MOB)derniers=s.acteurs.map(a=>leModele(a.cle));const vus=new Set();for(const a of s.acteurs){const id=a.id+a.cle;vus.add(id);let q=troupe[id];if(MOB){usage[leModele(a.cle)]=performance.now();if(!charge(a.cle)){if(!(echecs[a.cle]>performance.now()))amener(a.cle).then(()=>elaguer(new Set(derniers),4)).catch(()=>{echecs[a.cle]=performance.now()+4000});continue}}if(!q){q=troupe[id]=Object.assign(new Pantin(a.cle,'#ffffff',.5),{neuf:true});q.tr0=[new Trainee(),new Trainee()];q.tr0.forEach(t=>sc.add(t.o));q.om=new T.Mesh(ombres[0].geometry,ombres[0].material.clone());q.om.rotation.x=-Math.PI/2;q.om.renderOrder=1;sc.add(q.om);sc.add(q.g)}
       const reveil=!q.g.visible||q.neuf;q.g.visible=q.om.visible=true;q.neuf=false;if(a.peau&&q.peau!==a.peau){q.peau=a.peau;q.tenue=null}if(q.tenue!==a.arme)q.arme(a.arme||'');q.jouer(a.clip,a.v??1,a.temps??null,a.boucle??true);if(reveil){q.net();if(q.cape)q.cape.neuf=true}q.fondre(1-Math.pow(1-(a.fondu??.16),k));q.visage(a.hum||'');
       q.g.position.set(a.x,a.y||0,a.z||0);q.pivot.position.y=1.4;q.pivot.rotation.z=a.penche||0;q.corps.position.y=-1.4;q.corps.rotation.y=a.ry||0;q.deuxMains=a.deux!==false;q.tir=a.tir||null;q.flasher(a.flash||0);q.maj(dt,{k,sol:(a.y||0)<=(a.sol||0)+.01,tension:0});const h=Math.max(0,(a.y||0)-(a.sol||0));q.om.position.set(a.x,.035+(a.sol||0),(a.z||0)+.05);if(!studio&&a.sol)a.sol=0;q.om.scale.set(1.9+h*.2,1.2+h*.12,1);q.om.material.opacity=clamp(.6-h*.1,.08,.6);
       const L=LONG[a.arme]||.2,c=new T.Color(a.trace||AURA[a.cle]).multiplyScalar(1.25);['R','L'].forEach((m,i)=>{if(!a.trace||i&&!/dagues|gants/.test(a.arme)){q.tr0[i].vide();return}q.main[m].updateWorldMatrix(true,false);v2.set(0,L*.25,0).applyMatrix4(q.main[m].matrixWorld);v1.set(0,L,0).applyMatrix4(q.main[m].matrixWorld);q.tr0[i].ajoute(v2,v1,true,c)})}
@@ -488,6 +495,8 @@ export async function creer(cv,progres){
     rr.setRenderTarget(c);rr.shadowMap.autoUpdate=au;rr.shadowMap.needsUpdate=nu;for(const o of caches)o.visible=false;for(const o of coupes)o.frustumCulled=true;for(const o of vides)o.count=0}
 
   // ---- illustrations des combattants ----
+  // déjà dessinées, livrées en images : plus rien à calculer au démarrage
+  async function illustrations(){const u=n=>new URL(`./${n}.webp`,import.meta.url).href,out={armes:{}};for(const n in FICHES)out[n]={regard:u('regard-'+n)};for(const n of TYPES)out.armes[n]=u('icone-'+n);return out}
   async function portraits(avance=()=>{}){
     const c=document.createElement('canvas'),q=new T.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true});q.toneMapping=T.NeutralToneMapping;q.toneMappingExposure=1;q.shadowMap.enabled=true;q.shadowMap.type=T.PCFSoftShadowMap;
     const s=new T.Scene(),g=new T.PMREMGenerator(q);s.environment=g.fromScene(new RoomEnvironment(),.04).texture;s.environmentIntensity=.4;
@@ -502,6 +511,6 @@ export async function creer(cv,progres){
     return out;
   }
   progres(1);
-  const V_={atterrir,JU,sc,lieux,FU,rendre,scene,effet,impact:(...a)=>impact(...a),etincelle:(x,y,f=1)=>{for(const [s,l,g] of [[2.2,9,1.6],[1,14,2.4]])eclat.jet(x,y,1,0,0,0,l+f*3,s*(.7+f*.5),new T.Color('#ffcf8a').multiplyScalar(g),{f:1});const b=new T.Color('#ffb35a').multiplyScalar(2.6);for(let i=0;i<26+f*50;i++){const a=rnd(0,6.28),w=rnd(.06,.34)*(1+f*.6);trait.jet(x,y,rnd(.6,1.6),Math.cos(a)*w,Math.sin(a)*w,rnd(14,34),rnd(.014,.035),b)}secousse=Math.max(secousse,.18*f);choc=Math.max(choc,.5*f)},ecran,ambiance,lieu,prechauffer,portraits,etiquettes,qualite,get niveau(){return niveau},cadence:(ms,f)=>{but=ms;surNiveau=f},equiper,rr,pantins:J,reglages};
+  const V_={combattants,atterrir,JU,sc,lieux,FU,rendre,scene,effet,impact:(...a)=>impact(...a),etincelle:(x,y,f=1)=>{for(const [s,l,g] of [[2.2,9,1.6],[1,14,2.4]])eclat.jet(x,y,1,0,0,0,l+f*3,s*(.7+f*.5),new T.Color('#ffcf8a').multiplyScalar(g),{f:1});const b=new T.Color('#ffb35a').multiplyScalar(2.6);for(let i=0;i<26+f*50;i++){const a=rnd(0,6.28),w=rnd(.06,.34)*(1+f*.6);trait.jet(x,y,rnd(.6,1.6),Math.cos(a)*w,Math.sin(a)*w,rnd(14,34),rnd(.014,.035),b)}secousse=Math.max(secousse,.18*f);choc=Math.max(choc,.5*f)},ecran,ambiance,lieu,prechauffer,portraits,illustrations,etiquettes,qualite,get niveau(){return niveau},cadence:(ms,f)=>{but=ms;surNiveau=f},equiper,rr,pantins:J,reglages};
   return V_;
 }
