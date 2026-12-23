@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Jutsu Zen</title><link rel="stylesheet" href="polices/dela-gothic-one/index.css"><link rel="stylesheet" href="polices/yuji-boku/index.css"><link rel="stylesheet" href="polices/barlow-condensed/600.css"><link rel="stylesheet" href="polices/barlow-condensed/700.css"><link rel="stylesheet" href="polices/barlow-condensed/700-italic.css"><link rel="stylesheet" href="polices/barlow-condensed/900-italic.css"><script src="dojo-profil.js"></script><script src="p2p.js"></script>
+<meta name="claude:search" content="Jutsu Zen (ancien nom : Duel au grappin). Jeu de combat à plateformes en 3D, dans le style de Super Smash Bros. ou Brawlhalla. Dix combattants anime avec chacun son atout et son éveil, armes d'arène, grappin et jutsus, dans six arènes : Hanagumo, Aonami, Tsukikage, Kurogane, Tenrō et Shirogane. Mode classé à six rangs, en ligne avec amis et groupes, 2 contre 2, ou entraînement contre un robot. Touches modifiables, et on peut y mettre ses propres musiques.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="style.css" rel="stylesheet">
+</head>
+<body>
+<canvas id="c" aria-label="Arène de combat"></canvas>
+
+<div id="hud" hidden>
+  <div id="chrono" hidden></div><div id="folie" hidden></div>
+  <div class="jo" id="h0" style="--c:#ff2f3d"><div class="po"><img alt=""></div><div class="pv" role="progressbar" aria-label="Points de vie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><u></u><i></i></div><div class="ba"><span class="no"></span><span class="ar"><img alt=""><i></i></span></div><div class="ob" hidden><img alt=""><em></em></div><div class="en"><i></i><span></span></div><div class="ev" hidden><i></i></div><div class="v" role="img"></div></div>
+  <div class="jo" id="h1" style="--c:#1f8bff"><div class="po"><img alt=""></div><div class="pv" role="progressbar" aria-label="Points de vie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><u></u><i></i></div><div class="ba"><span class="no"></span><span class="ar"><img alt=""><i></i></span></div><div class="ob" hidden><img alt=""><em></em></div><div class="en"><i></i><span></span></div><div class="ev" hidden><i></i></div><div class="v" role="img"></div></div>
+  <div class="jo" id="h2" style="--c:#ff2f3d"><div class="po"><img alt=""></div><div class="pv" role="progressbar" aria-label="Points de vie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><u></u><i></i></div><div class="ba"><span class="no"></span><span class="ar"><img alt=""><i></i></span></div><div class="ob" hidden><img alt=""><em></em></div><div class="en"><i></i><span></span></div><div class="ev" hidden><i></i></div><div class="v" role="img"></div></div>
+  <div class="jo" id="h3" style="--c:#1f8bff"><div class="po"><img alt=""></div><div class="pv" role="progressbar" aria-label="Points de vie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><u></u><i></i></div><div class="ba"><span class="no"></span><span class="ar"><img alt=""><i></i></span></div><div class="ob" hidden><img alt=""><em></em></div><div class="en"><i></i><span></span></div><div class="ev" hidden><i></i></div><div class="v" role="img"></div></div>
+  <div class="serie" id="s0" style="--c:#ff2f3d" hidden><b></b><span>coups</span></div><div class="serie" id="s1" style="--c:#1f8bff" hidden><b></b><span>coups</span></div><div class="serie" id="s2" hidden><b></b><span>coups</span></div><div class="serie" id="s3" hidden><b></b><span>coups</span></div>
+</div>
+<div class="rep" id="r0" style="--c:#ff2f3d" hidden><i></i><img alt=""></div><div class="rep" id="r1" style="--c:#1f8bff" hidden><i></i><img alt=""></div><div class="rep" id="r2" style="--c:#ff2f3d" hidden><i></i><img alt=""></div><div class="rep" id="r3" style="--c:#1f8bff" hidden><i></i><img alt=""></div>
+<div class="tech" id="t0" hidden><b></b><span></span></div><div class="tech d" id="t1" hidden><b></b><span></span></div><div class="tech" id="t2" hidden><b></b><span></span></div><div class="tech d" id="t3" hidden><b></b><span></span></div>
+<div id="ips" hidden></div>
+<div id="ultime" hidden><div class="bande"><img alt=""></div><p></p></div>
+<div id="annonce" aria-live="polite"></div>
+<button id="reprise" hidden>Clique ici pour reprendre le combat</button>
+<div id="titre" hidden><small>Musique</small><b></b></div>
+<button id="bpause" hidden>Pause</button>
+
+
+<section id="depart" class="ec" hidden><img class="affiche paysage" src="titre.webp" alt=""><div class="petales" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <button id="entrer"><span class="logo"><i aria-hidden="true">術禅</i><span>Jutsu</span><span>Zen</span></span><span class="appui">Appuie sur une touche</span></button>
+</section>
+
+<section id="menu" class="ec" hidden><img class="affiche" src="affiche.webp" alt=""><div class="petales" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <header class="tete"><h1 class="logo"><span>Jutsu</span><span>Zen</span></h1><button id="bourse" aria-label="Tes ryō, ouvrir la boutique"></button><button id="profil" aria-label="Ton profil en ligne"></button></header>
+  <div id="groupe" aria-label="Ton groupe"></div>
+  <nav class="modes">
+    <button class="tu jouer" data-m="jouer" data-aide="Non classé, classé ou chaos, en 1 contre 1 ou en 2 contre 2, seul ou avec ton groupe."><i lang="ja" aria-hidden="true">戦</i><b>Jouer</b></button>
+    <button class="tu" data-m="solo" style="--c:#f0701a" data-aide="Un duel contre un robot. Règle sa force, ou laisse-le immobile pour essayer tous les combattants."><b>Entraînement</b><small>Contre un robot</small></button>
+    <button class="tu" data-m="casier" style="--c:#1f9d5a" data-aide="Tes camouflages d'armes : gagne de l'XP et réussis des missions pour en débloquer."><b>Casier</b><small id="csniveau"></small></button>
+    <button class="tu" data-m="boutique" style="--c:#d8a010" data-aide="Un combattant de Noël, des camouflages et des bannières, avec les ryō que tu gagnes en combat."><b>Boutique</b><small>Une offre par jour</small></button>
+    <button class="tu" data-m="carriere" style="--c:#8b5cf6" data-aide="Ton niveau, tes totaux et le bilan complet de tes cinq derniers combats."><b>Carrière</b><small>Tes 5 derniers combats</small></button>
+    <button class="tu" data-m="defis" style="--c:#c98a10" data-aide="Trois défis par jour, trois par semaine, des exploits, et les combattants à débloquer."><b>Défis</b><em id="dfnb" hidden></em><small id="dfpetit"></small></button>
+    <button class="tu" data-m="rangs" style="--c:#0f86c9" data-aide="Les meilleurs en classé, et ceux qui ont le plus de points."><b>Classement</b><small>Rangs et points</small></button>
+    <span class="bas"><button class="tu mince" data-m="reglages" style="--c:#4a4858" data-aide="Change les touches, le volume et la qualité de l'image."><b>Réglages</b></button><button class="tu mince" data-m="quitter" style="--c:#4a4858" data-aide="Arrête la musique et ferme le jeu."><b>Quitter</b></button></span>
+  </nav>
+  <div id="ntpanneau" hidden><h2>Notifications</h2><ul id="ntliste"></ul></div>
+  <footer class="barre"><button id="ntbouton"></button><p id="aidem"></p><span class="t cl"><kbd>↑</kbd><kbd>↓</kbd> choisir <kbd>Entrée</kbd> valider</span><span class="t mn"><kbd>Stick</kbd> choisir <kbd>A</kbd> valider <kbd>B</kbd> retour</span></footer>
+</section>
+
+<section id="ligne" class="ec libre" hidden>
+  <header class="tete"><button class="ret" id="retligne">Retour</button><h2>Amis</h2><p id="lgmsg" aria-live="polite"></p></header>
+  <div class="lg">
+    <div class="lgmoi"><label>Pseudo<input id="pseudo" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Ton pseudo"></label><div id="moncote"></div></div>
+    <div class="lgcentre"><div class="lgchoix"><button id="lgav" aria-label="Combattant précédent"></button><b id="lgperso"></b><button id="lgap" aria-label="Combattant suivant"></button></div></div>
+    <div class="lgdroite"><div id="lgong" role="tablist"><button role="tab" data-o="amis">Amis<em></em></button><button role="tab" data-o="groupe">Groupe<em></em></button><button role="tab" data-o="rangs">Classement<em></em></button></div>
+      <form id="formami" class="lgform"><input id="codeami" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Pseudo de ton ami" aria-label="Pseudo de ton ami"><button class="mini fort">Ajouter</button></form><form id="formgr" class="lgform"><input id="codegr" maxlength="4" autocomplete="off" spellcheck="false" placeholder="Code du groupe" aria-label="Code du groupe"><button class="mini fort">Rejoindre</button></form><div id="lgliste"></div></div>
+  </div>
+</section>
+
+<section id="jouer" class="ec" hidden>
+  <div class="fond"></div>
+  <header class="tete"><button class="ret" id="retjouer">Retour</button><h2>Jouer</h2></header>
+  <div id="jmodes"></div>
+</section>
+
+<section id="ranked" class="ec libre" hidden>
+  <header class="tete"><button class="ret" id="retranked">Retour</button><h2>Classé</h2><div id="rkformat"><button data-f="2">1 contre 1</button><button data-f="4">2 contre 2</button></div><p id="rkmsg" aria-live="polite"></p></header>
+  <div class="rk"><div id="rkmoi"></div>
+    <div class="lgcentre"><div class="lgchoix"><button id="rkav" aria-label="Combattant précédent"></button><b id="rkperso"></b><button id="rkap" aria-label="Combattant suivant"></button></div><button id="classe" class="or"></button></div>
+    <div class="rkdroite"><ol id="rkechelle"></ol><p>Une victoire donne environ 16 points, un peu plus face à un joueur mieux classé, en série, ou sans perdre de vie. Plus ton rang est haut, plus une défaite coûte cher, et tu peux redescendre. Contre un robot, gains et pertes comptent pour 60 %. L'arène est choisie par un vote.</p></div></div>
+</section>
+
+<section id="deux" class="ec" hidden>
+  <div class="fond"></div>
+  <header class="tete"><button class="ret" id="retdeux">Retour</button><h2 id="dxtitre"></h2><p id="dxmsg" role="status"></p></header>
+  <div class="dx"><div class="dxh"><div id="dxplaces"></div><aside id="dxcote" hidden><h3>Inviter</h3><div id="dxamis"></div><button id="dxplus" class="mini">Ajouter un ami</button></aside></div>
+    <div class="dxbas"><button id="dxlancer" class="or"></button><button id="dxrapide" class="or"></button><button id="dxrobots" class="bt">Jouer avec des robots</button></div><p id="dxattente"></p></div>
+</section>
+
+<section id="avant" class="ec" hidden>
+  <div class="fond"></div>
+  <header class="tete"><div><h2 id="avtitre"></h2><p id="avsous"></p></div><b id="avtemps" role="timer"></b><button id="avquitter" class="mini">Quitter</button></header>
+  <ul id="avjoueurs"></ul>
+  <div id="avarenes"></div><div id="avgrille"></div><button id="avok" class="bt fort"></button>
+</section>
+
+<section id="casier" class="ec" hidden>
+  <div class="fond"></div>
+  <header class="tete"><button class="ret" id="retcasier">Retour</button><h2>Casier</h2><div id="csong" role="tablist"><button role="tab" data-o="armes">Armes</button><button role="tab" data-o="cartes">Bannière</button><button role="tab" data-o="emotes">Emotes</button></div><p id="csniv"></p></header>
+  <div class="cs" id="cscorps"><div id="csarmes" role="tablist"></div><div class="csm"><canvas id="csvue" aria-label="Ton arme"></canvas><p id="csnom" role="status"></p></div><div id="cspeaux"></div></div>
+  <div id="csemotes" hidden></div>
+  <div id="cscartes" hidden><div class="ctg"><div id="ctvue"></div><p id="ctinfo" role="status"></p></div><div class="ctd"><h3>Bannières</h3><div id="ctbans"></div><h3>Titres</h3><div id="cttitres"></div></div></div>
+</section>
+
+<section id="boutique" class="ec" hidden>
+  <div class="fond"></div>
+  <header class="tete"><button class="ret" id="retboutique">Retour</button><h2>Boutique</h2><div id="bqong" role="tablist"><button role="tab" data-o="armes">Camouflages</button><button role="tab" data-o="cartes">Bannières et titres</button><button role="tab" data-o="perso">Combattant</button></div><p id="bqsolde" aria-label="Tes ryō"></p></header>
+  <div class="bq"><div class="bqg"><div id="bqnom" role="status"></div><canvas id="bqvue" aria-label="Aperçu sur ton arme"></canvas><div id="bqcarte" hidden></div><div class="bqchoix" id="bqchoix"><button id="bqav" aria-label="Arme précédente"></button><b id="bqarme"></b><button id="bqap" aria-label="Arme suivante"></button></div></div>
+    <div class="bqd"><div id="bqgrille"></div><button id="bqachat" class="bt fort"></button><p id="bqaide"></p></div></div>
+</section>
+
+<section id="rangs" class="ec" hidden>
+  <div class="fond"></div>
+  <header class="tete"><button class="ret" id="retrangs">Retour</button><h2>Classement</h2></header>
+  <div class="onm grand" role="tablist"><button role="tab" data-o="pz">Classé</button><button role="tab" data-o="pt">Points</button></div>
+  <div id="rgliste"></div>
+  <footer class="barre"><p id="rgpied"></p></footer>
+</section>
+
+<section id="carriere" class="ec" hidden>
+  <div class="fond"></div>
+  <header class="tete"><button class="ret" id="retcarriere">Retour</button><h2>Carrière</h2></header>
+  <div id="crhaut"></div>
+  <div class="cr"><div id="crliste"></div><div id="crdetail" hidden><p id="crtitre"></p><div id="crbilan"></div></div></div>
+</section>
+
+<section id="defis" class="ec" hidden>
+  <div class="fond"></div>
+  <header class="tete"><button class="ret" id="retdefis">Retour</button><h2>Défis</h2><div id="dfong" role="tablist"></div><p id="dfcompte"></p></header>
+  <div id="dfcorps"></div>
+  <footer class="barre"><p id="dfqui"></p><button id="cpsortir" class="bt"></button></footer>
+</section>
+
+<section id="compte" class="ec" hidden><img class="decor" src="titre.webp" alt="">
+  <div class="cp"><h1 class="logo petit"><span>Jutsu</span><span>Zen</span></h1>
+    <div id="cponglets" role="tablist"><button role="tab" data-o="creer" type="button">Créer un compte</button><button role="tab" data-o="connexion" type="button">J'ai un compte</button></div>
+    <form id="cpform"><label>Pseudo<input id="cppseudo" maxlength="14" autocomplete="username" spellcheck="false" required></label>
+      <label>Mot de passe<span class="mdp"><input id="cpmdp" type="password" maxlength="64" autocomplete="new-password" required><button type="button" class="voir">Voir</button></span></label>
+      <label id="cpdeux">Encore une fois<input id="cpmdp2" type="password" maxlength="64" autocomplete="new-password"></label>
+      <p id="cpmsg" role="status"></p><button id="cpok" class="bt fort"></button></form>
+    <p id="cpnote"></p><button id="cpinvite" class="bt" type="button">Jouer en invité</button></div>
+</section>
+
+<div id="debloque" role="alertdialog" aria-label="Nouveau combattant" hidden><i aria-hidden="true"></i><img alt=""><div><p>Nouveau combattant</p><b></b><span></span><button id="dbok" class="bt fort">Continuer</button></div></div>
+<div id="tacheecran" hidden></div>
+
+<section id="perso" class="ec libre" hidden>
+  <header class="tete"><button class="ret" id="retour">Retour</button><h2 id="persot">Choisis ton combattant</h2></header>
+  <div class="duo">
+    <button class="pan" id="p0" style="--c:#f0263a;--d:#4a0514"></button>
+    <button class="pan" id="p1" style="--c:#1f7bf0;--d:#07215c"></button>
+  </div>
+  <div id="grille"></div>
+  <footer class="barre"><div id="regles"></div><button id="go" class="or"><b>Suivant</b></button></footer>
+</section>
+
+<section id="carte" class="ec" hidden>
+  <div class="fond"></div>
+  <header class="tete"><button class="ret" id="retcarte">Retour</button><h2>Choisis ton arène</h2></header>
+  <div class="monde"><div class="vue"><img id="vuec" alt=""><p><b id="vuen"></b><span id="vuep"></span></p></div><div id="cartes"></div></div>
+  <footer class="barre"><p id="vuem"></p><button id="partir" class="or"><b>Combattre</b></button></footer>
+</section>
+
+<section id="versus" class="ec" hidden><div class="vs a"><img alt=""><p></p></div><div class="vs b"><img alt=""><p></p></div><strong>VS</strong><em id="vsinfo"></em><div id="attente" hidden><i></i>Chargement de l'arène</div></section>
+
+<section id="fin" hidden>
+  <div class="gagne"><p id="finqui"></p><h2 id="finnom"></h2><div id="finelo" hidden></div><div id="finxp" hidden></div></div>
+  <div id="bilan"></div><div id="finem" hidden></div><div id="finbulle" aria-live="polite"></div>
+  <footer class="barre"><div class="ac"><button id="quit2" class="bt">Menu</button><button id="autrear" class="bt">Changer d'arène</button><button id="autres" class="bt">Changer de combattant</button><button id="encore" class="bt"></button></div></footer>
+</section>
+
+<section id="adieu" class="ec" hidden><img class="affiche" src="affiche.webp" alt=""><div><span class="logo"><span>Jutsu</span><span>Zen</span></span><p>Merci d'avoir joué. Tu peux fermer l'onglet.</p><button id="relancer" class="bt fort">Relancer le jeu</button></div></section>
+
+<button id="tcbouton" hidden></button>
+<aside id="tchat" aria-label="Tchat" hidden><header><h2>Tchat</h2><button id="tcfermer" aria-label="Fermer le tchat"></button></header><div id="tcgens"></div><div id="tccote" hidden><p id="tctete"></p><ul id="tcfil" aria-live="polite"></ul><div id="tcemotes" hidden></div><form id="tcform"><input id="tctexte" maxlength="90" autocomplete="off" aria-label="Message"><button type="button" id="tcemo" class="mini">Emotes</button><button class="mini fort" id="tcenvoi">Envoyer</button></form><p id="tcdit" role="status"></p></div></aside>
+<div id="fjoueur" role="dialog" aria-label="Profil du joueur" hidden><div id="fjcorps"></div></div>
+<div id="defi" role="alertdialog" aria-labelledby="defiq" hidden><div id="defiq"></div><button id="oui" class="mini fort">Rejoindre</button><button id="non" class="mini">Plus tard</button></div>
+<div id="lien" hidden></div>
+
+<section id="pause" class="mo" hidden><div class="car"><h2>Pause</h2>
+  <div id="labo" hidden><p>Arme</p><div class="armes"></div><p>Adversaire</p><div class="seg"><button data-e="0">Immobile</button><button data-e="1">Se bat</button></div><button class="bt" id="zero">Remettre les dégâts à zéro</button></div>
+  <div class="ac col"><button id="resume" class="bt fort">Reprendre</button><button id="recom" class="bt">Recommencer</button><button id="regl2" class="bt">Réglages</button><button id="quit1" class="bt">Quitter le combat</button></div></div></section>
+
+<section id="reglages" class="ec" hidden>
+  <div class="fond"></div>
+  <header class="tete"><button class="ret" id="retr">Retour</button><h2>Réglages</h2></header>
+  <div class="ong" role="tablist"><button role="tab" data-o="touches">Touches</button><button role="tab" data-o="manette">Manette</button><button role="tab" data-o="musique">Musique</button><button role="tab" data-o="son">Volume</button><button role="tab" data-o="image">Image</button><button role="tab" data-o="jouer">Comment jouer</button><button role="tab" data-o="credits">Crédits</button></div>
+  <div class="feuille" id="feuille"></div>
+  <footer class="barre"><p id="aider" aria-live="polite"></p></footer>
+</section>
+
+<div id="charge"><img class="paysage" id="titreim" src="titre.webp" alt="Un torii devant la pleine lune, sous les cerisiers"><div class="petales" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <span class="logo"><i lang="ja" aria-hidden="true">術禅</i><span>Jutsu</span><span>Zen</span></span>
+  <p id="commencer">Appuie sur une touche</p>
+  <div class="pied"><p><span>Chargement</span><em id="conseil"></em></p><div id="jauge"></div></div>
+  <div id="studio"><i lang="ja" aria-hidden="true">道</i><b>Dojo</b></div></div>
+<script src="ouverture.js"></script>
+
+<script type="importmap">{"imports":{"three":"./lib/build/three.module.js","three/addons/":"./lib/jsm/"}}</script>
+<script type="module" src="menus.js"></script>
+</body>
+</html>
