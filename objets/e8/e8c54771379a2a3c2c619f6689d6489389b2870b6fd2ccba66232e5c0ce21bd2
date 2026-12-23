@@ -1,0 +1,61 @@
+// Écran « En ligne » : profil, joueurs présents, amis, groupe, classement, défis reçus.
+import {ouvert} from './compte.js';
+import {CHARS} from './fiches.js';
+import {RANGS,rang,embleme} from './rangs.js';
+import {dojo,moi,S,connecter,surChangement,modifier,amis,ajouter,ajouterPseudo,retirer,ignorer,classement,membres,chefGroupe,rejoindre,quitterGroupe,inviter,arreterRecherche,EXPIRE} from './social.js';
+const $=i=>document.getElementById(i),Q=(s,r=document)=>[...r.querySelectorAll(s)];
+const ec=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+export const blason=embleme;
+let X=null,tri='pz',onglet='joueurs',info='',infoT=0;
+const dire=t=>{info=t;infoT=Date.now()+6000;peindre()};
+const ETAT={libre:'Disponible',file:'Cherche un combat',combat:'En combat',absent:'Hors ligne'};
+const INFOS={echec:"La salle de combat n'a pas pu s'ouvrir. Réessaie."};
+const poser=(e,h)=>{if(e.dataset.h===h)return;const f=e.contains(document.activeElement)?document.activeElement.dataset.f:null;e.dataset.h=h;e.innerHTML=h;if(f)Q('[data-f]',e).find(b=>b.dataset.f===f)?.focus({preventScroll:true})};
+const ligne=(p,b,sous='')=>`<li class="jr ${p.etat||''}"><img src="${X.P[CHARS[p.k].id].buste}" alt="">${blason(p.pz,34)}<span class="q">${p.moi?`<b>${ec(p.n||'Joueur')}</b>`:`<button class="nomj" data-a="fiche" data-c="${p.code}" data-f="n${p.code}" title="Voir son profil">${ec(p.n||'Joueur')}</button>`}<small>${sous||ETAT[p.etat]||''}${p.pz!==undefined?` · ${rang(p.pz).titre}`:''}</small></span><span class="bs">${b}</span></li>`;
+const bt=(a,c,t,k='')=>`<button class="mini ${k}" data-a="${a}" data-c="${c}" data-f="${a+c}">${t}</button>`;
+const present=p=>S.gens.find(g=>g.code===p.code);
+const envoyees=new Map();
+const defier=p=>S.groupe&&present(p)?.g===S.groupe.code?'<span class="dedans">Dans ton groupe</span>':p.etat==='absent'?'':Date.now()-(envoyees.get(p.code)||0)<20000?'<span class="dedans">Invité</span>':bt('inviter',p.code,'Inviter','fort');
+export function peindre(){if(!X)return;const lg=S.etat==='ligne',A=amis();
+  // pastille du menu
+  const n=A.amis.filter(a=>a.lien==='ami'&&a.etat!=='absent').length;
+  poser($('profil'),`${X.P[CHARS[moi.perso].id]?`<img src="${X.P[CHARS[moi.perso].id].buste}" alt="">`:''}<span><b>${ec(moi.pseudo||'Ton profil')}</b><small>${rang(moi.pz).titre}, ${moi.pz} pts${lg?` · ${n} ami${n>1?'s':''} en ligne`:''}</small></span>${blason(moi.pz,40)}${A.demandes.length?`<em>${A.demandes.length}</em>`:''}`);
+  if(X.ecran()==='rangs'){const G=true,L=classement(tri,G?100:5),val=p=>tri==='pz'?`${p.pz}<small>points</small>`:`${p[tri]}<small>victoire${p[tri]>1?'s':''}</small>`,li=p=>`<li class="${p.moi?'moi':''}"><i class="n${p.rg}">${p.rg}</i><img src="${X.P[CHARS[p.k].id].buste}" alt=""><b>${ec(p.n)}</b>${G?blason(p.pz,40)+`<em>${rang(p.pz).titre}</em>`:''}<strong>${val(p)}</strong></li>`;
+    Q('.onm [role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.o===tri));const quoi={pz:'Joue une partie classée',ws:'Gagne contre un robot',wl:'Gagne en ligne',w:'Gagne un combat en ligne'}[tri];
+    poser($('rgliste'),L.length?`<ol>${L.map(li).join('')}${L.moi&&L.moi.rg>L.length?li(L.moi):''}</ol>`:`<p>${S.etat==='connexion'?'Connexion…':S.etat==='absent'?'Pas de connexion pour le moment.':`Personne pour le moment. ${quoi} pour prendre la première place.`}</p>`);
+    $('rgpied').textContent=!moi.pseudo?'Crée un compte pour y entrer.':L.moi?`Tu es ${L.moi.rg===1?'1er':L.moi.rg+'e'} sur ${L.total}.`:L.length?`${L.total} joueur${L.total>1?'s':''} classé${L.total>1?'s':''}.`:''}
+  if(X.ecran()==='ranked'){const R=rang(moi.pz);poser($('rkmoi'),`<div class="rkl">${blason(moi.pz,190)}</div><h3 style="color:${R.c}">${R.titre}</h3><p class="rkp">${moi.pz} points</p><div class="jg"><i style="width:${Math.round(R.suite*100)}%;background:${R.c}"></i></div><p>${R.reste?`Encore ${R.reste} points pour ${R.prochain}.`:'Tu es au sommet.'}</p><p>${moi.v} victoire${moi.v>1?'s':''}, ${moi.d} défaite${moi.d>1?'s':''}${moi.serie>1?`, série de ${moi.serie}`:''}</p>`);
+    poser($('rkechelle'),RANGS.map((q,i)=>`<li class="${i===R.i?'moi':i<R.i?'fait':''}" style="--c:${q[2]}">${embleme(0,58,i)}<b>${q[0]}</b><small>${q[1]} pts</small></li>`).reverse().join(''));$('rkperso').textContent=CHARS[moi.perso].name;
+  const f4=X.format()===4,chef=!S.groupe||chefGroupe()?.moi,nb=S.groupe?membres().length:1,file=S.file?Math.floor((Date.now()-S.file)/1000):0,b=$('classe');Q('#rkformat button').forEach(q=>q.setAttribute('aria-pressed',(+q.dataset.f===4)===f4));b.classList.toggle('cherche',!!S.file);b.disabled=f4&&(!chef||nb>2);
+    poser(b,S.file?`<b>Recherche… ${file} s</b><small>Clique pour annuler</small>`:f4&&!chef?'<b>Combattre</b><small>Le chef lance la recherche</small>':f4&&nb>2?'<b>Combattre</b><small>À deux maximum en classé</small>':`<b>Combattre</b><small>${f4?nb===2?'2 contre 2, avec ton coéquipier':'2 contre 2, coéquipier au hasard':'1 contre 1'}, 3 vies, sans objets</small>`);
+    $('rkmsg').textContent=S.file?f4?'On cherche des joueurs. Au bout de 12 secondes, des robots complètent.':S.gens.some(g=>g.etat==='file'&&g.q==='classe')?'Adversaire trouvé, on se connecte.':'On cherche un joueur. Sinon, un robot de ton rang prend sa place.':'';return}
+  if(X.ecran()!=='ligne')return;
+  poser($('moncote'),`<div class="rg">${blason(moi.pz,84)}<div><b style="color:${rang(moi.pz).c}">${rang(moi.pz).titre}</b><span>${moi.pz} points</span></div></div>`);
+  const c=CHARS[moi.perso];$('lgperso').textContent=c.name;
+  let m='';if(Date.now()<infoT)m=info;else if(S.etat==='connexion')m='Connexion…';else if(S.etat==='coupure')m='Connexion coupée, on réessaie…';else if(S.etat==='absent')m='';else if(!moi.pseudo)m='Choisis un pseudo pour jouer en ligne.';$('lgmsg').textContent=m;
+  Q('#lgong button').forEach(q=>{q.setAttribute('aria-selected',q.dataset.o===onglet);const z={amis:A.demandes.length,groupe:S.groupe?membres().length:0,joueurs:S.gens.length}[q.dataset.o]||0;q.querySelector('em').textContent=z||'';q.querySelector('em').hidden=!z});
+  $('formami').hidden=onglet!=='amis'||!lg;$('formgr').hidden=onglet!=='groupe'||!lg||!!S.groupe;
+  let h='';const vide=(t,u='')=>`<div class="vide"><b>${t}</b><p>${u}</p></div>`;
+  if(S.etat==='absent')h=vide(S.raison==='coupe'?'Ton accès au jeu en ligne a été retiré':'Le jeu en ligne n’est pas disponible ici',S.raison==='page'?'Vérifie ta connexion internet.':'Vérifie ta connexion internet, puis réessaie.')+`<button class="bt" data-a="retenter" data-f="retenter">Réessayer</button>`;
+  else if(!lg)h=vide('Connexion au salon…','Quelques secondes.');
+  else if(onglet==='joueurs'){const L=[...S.gens].sort((a,b)=>(a.etat>b.etat?-1:1));h=L.length?`<ul>${L.map(p=>ligne(p,defier(p)+(moi.amis[p.code]?'':bt('ami',p.code,'Ajouter')))).join('')}</ul>`:vide('Tu es seul dans le salon','Dès que tes amis lancent le jeu, ils apparaissent ici.')}
+  else if(onglet==='amis'){h=(A.demandes.length?`<h3>Demandes reçues</h3><ul>${A.demandes.map(p=>ligne(p,bt('ami',p.code,'Accepter','fort')+bt('ignore',p.code,'Ignorer'),'Veut être ton ami')).join('')}</ul>`:'')+(A.amis.length?`<h3>Mes amis</h3><ul>${A.amis.map(p=>ligne(p,(p.lien==='ami'?defier(p):'')+bt('retire',p.code,'Retirer'),p.lien==='ami'?'':'Demande envoyée')).join('')}</ul>`:A.demandes.length?'':vide('Pas encore d’ami','Écris son pseudo au-dessus. Il doit avoir ouvert le jeu en même temps que toi au moins une fois.'))}
+  else if(onglet==='groupe'){const M=membres();h=S.groupe?`<div class="gcode">Code du groupe <b>${S.groupe.code}</b></div><ul>${M.map(p=>ligne(p,'',p.moi?'Toi':p.code===M[0].code?'Chef du groupe':'')).join('')}${Array.from({length:4-M.length},()=>'<li class="jr libre2">Place libre</li>').join('')}</ul><button class="bt" data-a="quitteg" data-f="quitteg">Quitter le groupe</button>`:vide('Joue avec tes amis','Crée un groupe de 4 joueurs maximum, invite tes amis ou donne le code. Le chef choisit le mode.')+`<button class="bt fort" data-a="creeg" data-f="creeg">Créer un groupe</button>`}
+  else{const L=classement();h=L.length?`<ol>${L.map((p,i)=>`<li class="jr ${p.moi?'moi':''}"><i>${i+1}</i><img src="${X.P[CHARS[p.k].id].buste}" alt="">${blason(p.pz,34)}<span class="q"><b>${ec(p.n)}</b><small>${p.v} V, ${p.d} D en classé · ${p.w} victoire${p.w>1?'s':''} en tout</small></span><strong>${p.pz}</strong></li>`).join('')}</ol>`:vide('Classement vide','Joue une première partie classée pour y entrer.')}
+  poser($('lgliste'),h)}
+function agir(a,c){if(a==='fiche'){X.fiche(c);return}
+  if(a==='inviter'){const r=inviter({code:c});if(r==='pseudo')$('pseudo').focus();if(r==='ok')envoyees.set(c,Date.now());dire({ok:`Invitation envoyée. Elle vaut 5 minutes, ${S.gens.find(g=>g.code===c)?.n||'ton ami'} la voit dans ses notifications.`,pseudo:'Choisis d’abord un pseudo.',plein:'Ton groupe est complet.',absent:'Ce joueur vient de partir.'}[r])}
+  if(a==='ami'){const r=ajouter(c);dire(r==='plein'?'Ta liste d’amis est pleine.':amis().amis.find(x=>x.code===c)?.lien==='ami'?'Vous êtes maintenant amis.':'Demande envoyée.')}
+  if(a==='ignore')ignorer(c);if(a==='retire')retirer(c);
+  if(a==='creeg')rejoindre('');if(a==='quitteg')quitterGroupe();if(a==='retenter')connecter()}
+export function installer(x){X=x;surChangement(()=>{const i=S.info;if(i&&INFOS[i]){S.info='';dire(INFOS[i])}else peindre();X.salon()});S.surDuel=D=>X.duel(D);
+  $('pseudo').value=moi.pseudo;$('pseudo').oninput=()=>{modifier({pseudo:$('pseudo').value})};$('pseudo').onblur=()=>{$('pseudo').value=moi.pseudo};if(dojo?.pseudo){$('pseudo').disabled=true;$('pseudo').title='Ton pseudo se change dans les paramètres de Dojo.'}
+  $('classe').onclick=()=>X.classer();Q('#rkformat button').forEach(q=>q.onclick=()=>{if(S.file)arreterRecherche();X.clic();X.format(+q.dataset.f);peindre()});
+  const tourne=d=>{let k=moi.perso;do k=(k+d+CHARS.length)%CHARS.length;while(!ouvert(CHARS[k].id));modifier({perso:k});X.clic();X.montre(moi.perso)};$('lgav').onclick=$('rkav').onclick=()=>tourne(-1);$('lgap').onclick=$('rkap').onclick=()=>tourne(1);
+  Q('#lgong button').forEach(b=>b.onclick=()=>{onglet=b.dataset.o;$('lgliste').scrollTop=0;X.clic();peindre()});
+  Q('.onm [role=tab]').forEach(b=>b.onclick=()=>{tri=b.dataset.o;X.clic();peindre()});
+  $('lgliste').onclick=e=>{const b=e.target.closest('[data-a]');if(b){X.clic();agir(b.dataset.a,b.dataset.c)}};
+  $('formami').onsubmit=e=>{e.preventDefault();const r=ajouterPseudo($('codeami').value);dire({vide:'Écris son pseudo.',toi:'C’est ton propre pseudo.',introuvable:dojo?'Je ne le trouve pas ici. Dans Dojo, tu peux ajouter n’importe qui par son pseudo, même absent.':'Je ne le trouve pas : demande-lui d’ouvrir le jeu, puis réessaie.',deja:'Déjà dans ta liste.',plein:'Ta liste d’amis est pleine.',ok:'Demande envoyée.'}[r]);if(r==='ok')$('codeami').value=''};
+  $('formgr').onsubmit=e=>{e.preventDefault();const r=rejoindre($('codegr').value||'-');dire({format:'Un code de groupe contient 4 caractères.',plein:'Ce groupe est complet.',ok:'Groupe rejoint.'}[r]);if(r==='ok')$('codegr').value=''};
+  peindre()}
+export {moi,S,connecter};
