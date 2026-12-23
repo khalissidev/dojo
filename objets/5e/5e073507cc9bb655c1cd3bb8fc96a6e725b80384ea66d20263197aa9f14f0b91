@@ -1,0 +1,48 @@
+// Combattants et armes. s: préparation, a: coup actif, r: récupération (en images), k: recul de base, g: recul par % de dégâts
+export const CHARS=[
+  {id:'nyra',name:'Nyra',titre:'La lame des marées',speed:7.1,jump:14.7,weight:.84,force:0.968,fav:'dagues',ku:'影',a:{n:'Dragon des marées',d:'Un dragon d’eau fonce et suit sa proie.',k:'水'},b:{n:'Pas de brume',d:'Se change en brume et réapparaît dans le dos.',k:'霧'},don:{n:'Rapidité',d:'Esquive deux fois plus souvent.'},ev:{n:'Marée haute',d:'Un double d’eau répète chacun de ses coups.',k:'潮'},ult:'Ruée fantôme',desc:'Ses doubles traversent l’arène et tailladent tout.'},
+  {id:'rok',name:'Rok',titre:'Le poing de braise',speed:5.9,jump:13.7,weight:1.18,force:1.17,fav:'gants',ku:'震',a:{n:'Souffle du volcan',d:'Crache un torrent de flammes.',k:'火'},b:{n:'Piliers de lave',d:'Quatre geysers jaillissent l’un après l’autre.',k:'岩'},don:{n:'Force',d:'Ses coups puissants font 32 % de dégâts en plus.'},ev:{n:'Cœur de magma',d:'Ses coups enflamment et font jaillir la lave.',k:'熔'},ult:'Séisme',desc:'Retombe comme une météorite et ouvre le sol.'},
+  {id:'aldric',name:'Aldric',titre:'Le chevalier d’azur',speed:6.4,jump:14.1,weight:1.06,force:1.11,fav:'epee',ku:'蒼',a:{n:'Perce-foudre',d:'Charge à la vitesse de l’éclair, la foudre au poing.',k:'雷'},b:{n:'Colère du ciel',d:'Trois éclairs visent l’adversaire.',k:'天'},don:{n:'Résistance',d:'S’envole 14 % moins loin.'},ev:{n:'Armure de foudre',d:'Presque impossible à projeter, la foudre suit ses coups.',k:'鎧'},ult:'Vague d’azur',desc:'Concentre la foudre en un rayon qui balaie l’arène.'},
+  {id:'morgane',name:'Morgane',titre:'La sorcière du crépuscule',speed:6.6,jump:15.1,weight:.95,force:0.79,fav:'arc',ku:'流',a:{n:'Sphère du néant',d:'Un astre noir aspire, puis implose.',k:'無'},b:{n:'Couronne d’astres',d:'Cinq étoiles tournent autour d’elle et frappent.',k:'星'},don:{n:'Énergie',d:'Sa jauge de jutsu monte 35 % plus vite.'},ev:{n:'Nuit stellaire',d:'Chaque attaque lance une étoile qui suit sa cible.',k:'宙'},ult:'Pluie d’étoiles',desc:'Ouvre le ciel : sept météores poursuivent leur cible.'},
+  {id:'nox',name:'Nox',titre:'L’épine écarlate',speed:6.9,jump:14.9,weight:1.0,force:0.875,fav:'lance',ku:'血',a:{n:'Lotus écarlate',d:'Une fleur de lames part et revient.',k:'蓮'},b:{n:'Jardin d’épines',d:'Des ronces percent le sol sous l’adversaire.',k:'棘'},don:{n:'Vol de vie',d:'Se soigne de 15 % des dégâts qu’elle inflige.'},ev:{n:'Soif écarlate',d:'Se soigne trois fois plus, un lotus part avec ses coups.',k:'渇'},ult:'Valse écarlate',desc:'Une tornade de pétales qui aspire puis éjecte.'},
+  {id:'seraphine',name:'Séraphine',titre:'L’aile dorée',speed:6.2,jump:15.3,weight:1.07,force:1.2,fav:'hache',ku:'神',a:{n:'Arsenal sacré',d:'Cinq épées de lumière sortent du ciel.',k:'剣'},b:{n:'Ailes d’aurore',d:'Repousse tout et soigne 14 %.',k:'光'},don:{n:'Envol',d:'Saute une fois de plus en l’air.'},ev:{n:'Ailes d’or',d:'Vole sans limite et tire des épées de lumière.',k:'翼'},ult:'Jugement céleste',desc:'Le ciel s’ouvre et la lumière s’abat.'},
+  {id:'kuro',name:'Kuro',titre:'La nuit d’encre',speed:7.2,jump:15.0,weight:0.92,force:0.93,fav:'dagues',ku:'夜',a:{n:'Tigre d’encre',d:'Un fauve d’encre court et bondit.',k:'虎'},b:{n:'Ombre liée',d:'Son ombre court au sol et cloue l’adversaire.',k:'縛'},don:{n:'Assassin',d:'20 % de dégâts en plus dans le dos.'},ev:{n:'Meute d’encre',d:'Un tigre d’encre bondit avec ses attaques.',k:'群'},ult:'Nuit d’encre',desc:'Disparaît et frappe de partout à la fois.'},
+  {id:'zia',name:'Zia',titre:'La voix du tonnerre',speed:6.7,jump:14.6,weight:0.98,force:1.09,fav:'guitare',ku:'音',a:{n:'Riff',d:'Une onde sonore qui grossit en avançant.',k:'波'},b:{n:'Mur de basses',d:'Deux enceintes repoussent tout ce qui approche.',k:'壁'},don:{n:'Rythme',d:'Chaque coup d’un enchaînement frappe plus fort.'},ev:{n:'Volume maximum',d:'Chaque attaque envoie une onde sonore.',k:'響'},ult:'Concert final',desc:'Cinq vagues de son, de plus en plus fortes.'},
+  {id:'yuki',name:'Yuki',titre:'Le cœur d’hiver',speed:6.3,jump:14.8,weight:1.08,force:1.054,fav:'lance',ku:'冬',a:{n:'Lances de givre',d:'Des pics de glace avancent sous l’adversaire.',k:'氷'},b:{n:'Prison de glace',d:'Gèle celui qui est tout près.',k:'凍'},don:{n:'Givre',d:'Ses coups ralentissent l’adversaire.'},ev:{n:'Blizzard',d:'La glace pousse sous ses coups, l’adversaire se fige.',k:'雪'},ult:'Hiver absolu',desc:'Un cristal géant tombe du ciel.'},
+  {id:'flora',name:'Flora',titre:'La gardienne des bois',speed:6.5,jump:15.2,weight:1.0,force:1.033,fav:'fleau',ku:'森',a:{n:'Liane',d:'Attrape de loin et ramène à portée.',k:'蔓'},b:{n:'Champignons',d:'Trois pièges qui éclatent en spores.',k:'茸'},don:{n:'Régénération',d:'Se soigne quand on ne la touche pas.'},ev:{n:'Floraison',d:'Se soigne vite et sème des champignons piégés.',k:'咲'},ult:'Arbre-monde',desc:'Un arbre géant jaillit du sol.'},
+  {id:'klaus',name:'Klaus',titre:'Le veilleur de Noël',speed:6.3,jump:14.4,weight:1.1,force:1.06,fav:'piolet',ku:'星',a:{n:'Cadeau piégé',d:'Lance un paquet qui rebondit, puis explose.',k:'花'},b:{n:'Sapin surprise',d:'Un sapin jaillit sous l’adversaire.',k:'木'},don:{n:'Cœur généreux',d:'Chaque combo réussi lui rend 4 PV.'},ev:{n:'Magie de Noël',d:'Un cadeau piégé part avec ses attaques.',k:'光'},ult:'Nuit de Noël',desc:'Il pleut des cadeaux, puis le plus gros écrase tout.'}];
+export const PV=100; // points de vie d'une vie
+export const RYTHME=52; // images de combat par seconde : un peu posé, pour qu'on voie les coups
+// Classes : chacune a sa règle propre (appliquée dans jeu.js)
+export const CLASSES={
+  ninja:{n:'Ninja',k:'忍',c:'#39f3e2',d:'Après une esquive, le coup suivant fait 30 % de dégâts en plus.'},
+  samourai:{n:'Samouraï',k:'侍',c:'#4db4ff',d:'Quand il prépare un coup puissant, un coup léger ne l’arrête pas.'},
+  mage:{n:'Mage',k:'魔',c:'#b04dff',d:'Ses jutsus coûtent 25 % de jauge en moins.'},
+  demon:{n:'Démon',k:'鬼',c:'#ff2f55',d:'Sous 40 PV, la rage : 18 % de dégâts en plus.'},
+  assassin:{n:'Assassin',k:'殺',c:'#dfe6ff',d:'Un coup sur quatre est critique : 60 % de dégâts en plus.'},
+  moine:{n:'Moine',k:'僧',c:'#8fd94a',d:'Immobile une seconde, il médite : jauge et PV remontent.'}};
+export const CLASSE={nyra:'ninja',zia:'ninja',aldric:'samourai',yuki:'samourai',morgane:'mage',seraphine:'mage',nox:'demon',rok:'demon',kuro:'assassin',flora:'moine',klaus:'moine'};
+// mode Chaos : la règle tirée au sort
+export const FOLIES=[null,{n:'Gravité lunaire',k:'月',d:'tu sautes deux fois plus haut.'},{n:'Jutsus à volonté',k:'術',d:'ta jauge se remplit toute seule, très vite.'},{n:'Pluie de bombes',k:'雨',d:'des objets tombent du ciel sans arrêt.'},{n:'Coups de géant',k:'力',d:'chaque coup envoie beaucoup plus loin.'},{n:'Mode turbo',k:'速',d:'tu cours plus vite et tu esquives plus souvent.'},{n:'Vampires',k:'血',d:'chaque coup te rend une partie des PV enlevés.'},{n:'Éveil permanent',k:'覚',d:'tout le monde est éveillé du début à la fin.'}];
+export const EVEIL=60,DUREE=480; // PV perdus à partir desquels l’éveil est prêt (une fois par vie), et sa durée en images
+export const PRIX=40; // jauge dépensée par une technique ; l'ultime demande la jauge pleine
+export const WEAPONS={
+  poings:{label:'Poings',L:{s:4,a:5,r:8,reach:38,rad:29,d:1.2,k:3.6,g:.006},H:{s:12,a:6,r:18,reach:46,rad:35,d:2.5,k:6.5,g:.012}},
+  epee:{label:'Katana',L:{s:5,a:5,r:9,reach:58,rad:35,d:7,k:4.5,g:.05},H:{s:13,a:6,r:19,reach:68,rad:43,d:14,k:6.5,g:.12}},
+  hache:{label:'Hache',L:{s:9,a:5,r:13,reach:55,rad:40,d:10,k:5.5,g:.065},H:{s:21,a:6,r:25,reach:62,rad:54,d:20,k:8,g:.155}},
+  lance:{label:'Lance',L:{s:7,a:4,r:11,reach:80,rad:27,d:7,k:4.8,g:.052},H:{s:15,a:8,r:20,reach:70,rad:48,d:13,k:6.4,g:.115}},
+  dagues:{label:'Doubles dagues',L:{s:3,a:4,r:6,reach:44,rad:31,d:5,k:3.4,g:.04},H:{s:9,a:6,r:14,reach:52,rad:37,d:11,k:6,g:.105}},
+  gants:{label:'Gantelets',L:{s:4,a:4,r:7,reach:42,rad:31,d:6,k:4.2,g:.05},H:{s:12,a:6,r:18,reach:48,rad:39,d:14,k:7,g:.125}},
+  faux:{label:'Faux démoniaque',L:{s:8,a:5,r:13,reach:82,rad:34,d:7.8,k:4.6,g:.05,vol:.25},H:{s:19,a:8,r:24,reach:90,rad:52,d:15,k:6.8,g:.12,vol:.35}},
+  // armes d'arène : chacune n'apparaît que chez elle
+  kusarigama:{label:'Kusarigama',L:{s:6,a:5,r:11,reach:86,rad:28,d:6.5,k:4,g:.045},H:{s:14,a:7,r:20,reach:104,rad:38,d:12,k:5,g:.07,tire:1}},
+  surf:{label:'Planche de surf',L:{s:8,a:6,r:13,reach:62,rad:44,d:9,k:5.6,g:.06},H:{s:18,a:7,r:24,reach:70,rad:58,d:17,k:8,g:.15}},
+  rapiere:{label:'Rapière',L:{s:3,a:4,r:7,reach:80,rad:24,d:5.5,k:3.6,g:.042},H:{s:10,a:5,r:17,reach:100,rad:28,d:13,k:6.4,g:.115}},
+  guitare:{label:'Guitare',L:{s:7,a:5,r:11,reach:58,rad:38,d:8,k:4.8,g:.055},H:{s:16,a:6,r:22,reach:62,rad:44,d:12,k:6,g:.10,accord:1}},
+  fleau:{label:'Fléau ardent',L:{s:8,a:5,r:12,reach:70,rad:36,d:8.5,k:5,g:.06},H:{s:18,a:7,r:23,reach:78,rad:48,d:15,k:7,g:.13,brule:100}},
+  piolet:{label:'Piolet de givre',L:{s:6,a:5,r:9,reach:62,rad:34,d:7.2,k:4.6,g:.052,gele:45},H:{s:15,a:6,r:20,reach:72,rad:43,d:13.5,k:6.3,g:.11,gele:170}},
+  arc:{label:'Arc mystique',L:{s:8,a:1,r:13,bow:1,d:6,k:4,g:.04},H:{s:20,a:1,r:20,bow:3,d:7,k:5,g:.075}}};
+export const ARMS=['epee','dagues','lance','gants','faux','arc','hache'];
+// objets à jeter : n = nombre d'utilisations
+export const SECOND={bombe:{label:'Bombe',n:1},collante:{label:'Bombe collante',n:1},fruit:{label:'Fruits pourris',n:3},tomate:{label:'Tomates',n:3},shuriken:{label:'Shurikens',n:4},boomerang:{label:'Boomerang',n:3},fiole:{label:'Fiole de feu',n:1},petard:{label:'Pétards',n:3},boule:{label:'Boules de neige',n:4}};
+export const NOMS=Object.fromEntries([...Object.entries(WEAPONS),...Object.entries(SECOND)].map(([k,w])=>[k,w.label]));
