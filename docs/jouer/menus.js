@@ -8,7 +8,7 @@ import {Cinema,STATIONS} from './cinema.js';
 import {installerTactile,etatTactile,finTactile,reglerTactile,montrerAjout} from './tactile.js';
 import {tactile} from './touches.js';
 import {installer,peindre as peindreLigne,connecter,moi,S as SOC,blason} from './enligne.js';
-import {dojo,rejoindre as rejoindreGroupe,modifier,resultat,publier,chefGroupe,chercher,arreterRecherche,seul2,duelSeul,adversaire,lancerGroupe,choisirMode} from './social.js';
+import {dojo,rejoindre as rejoindreGroupe,modifier,resultat,publier,chefGroupe,chercher,arreterRecherche,seul2,duelSeul,adversaire,lancerGroupe,choisirMode,lireRang,mettreRang} from './social.js';
 import {installerAvant,ouvrirAvant,peindreAvant,peindreDeux,ouvrirSalle} from './avant.js';
 import {maCarte} from './cartes.js';
 import {installerJouer,peindreJouer,glisser} from './jouer.js';
@@ -19,7 +19,8 @@ import {EMOTES,dessin,gagneE} from './emotes.js';
 import {installerCasier,ouvrirCasier,fermerCasier,tourner,portees,installerBoutique,ouvrirBoutique,montant,mettre} from './casier.js';
 import {lirePeaux,niveau,prets,auteur} from './peaux.js';
 import {rang} from './rangs.js';
-import {inviter as compteInvite,solde,C as compte,reprendre as reprendreCompte,surCompte,ouvert,defi,compter,DEFIS} from './compte.js';
+import {inviter as compteInvite,solde,C as compte,reprendre as reprendreCompte,surCompte,ouvert,defi,compter,DEFIS,adopter,lireProg,unir} from './compte.js';
+import {installerSauvegarde,synchroniser} from './sauvegarde.js';
 import {aPrendre} from './quetes.js';
 import {vignette} from './peints.js';
 import {rangerAnnonces,installerEcrans,ouvrirCompte,peindreDefis,feter} from './ecrans.js';
@@ -41,7 +42,7 @@ function passer(f){if(occupe())return;verrou=performance.now()+320;f();focaliser
 const ECRANS=['depart','menu','perso','carte','versus','fin','reglages','adieu','defis','rangs','ranked','compte','deux','avant','casier','boutique','jouer','carriere'],EN3D=['fin','avant','perso','ranked','rangs','carriere'];
 // un combattant débloqué est annoncé sur l'écran de fin ou au menu, jamais pendant un combat
 const aFeter=[];function annoncerPlusTard(){setTimeout(()=>{if((ecran==='fin'||ecran==='menu')&&aFeter.length)feter(aFeter.splice(0))},ecran==='fin'?1300:350)}
-function montrer(e){fermerLigne();document.body.dataset.e=e;if(e!=='combat')finTactile();if(e==='menu'||e==='compte')montrerAjout();{const o=e==='combat'&&mode!=='ligne'?'entr':'';if((SOC.occupe||'')!==o){SOC.occupe=o;publier()}}if(ecran==='fin'&&e!=='fin'){salleFin?.fermer();salleFin=null}if(['casier','boutique'].includes(ecran)&&e!==ecran)fermerCasier();ecran=e;if(['versus','combat','avant'].includes(e))aFeter.unshift(...rangerAnnonces());if(e==='casier')ouvrirCasier();if(e==='boutique')ouvrirBoutique();if(e==='carriere')ouvrirCarriere();if(e==='menu')$('bourse').innerHTML=montant(solde());if(e==='fin'||e==='menu')annoncerPlusTard();for(const x of ECRANS)$(x).hidden=x!==e;const c=e==='combat';$('hud').hidden=$('bpause').hidden=!c;$('pause').hidden=$('reprise').hidden=true;perdu=false;$('c').style.visibility=EN3D.includes(e)||e==='combat'||e==='versus'?'':'hidden';if(EN3D.includes(e)){cine?.aller(e);montrerHeros();$('bpause').hidden=true}$('lien').hidden=true;if(e!=='depart')if(!c){annonce('');$('ultime').hidden=$('titre').hidden=true;for(const i of [0,1,2,3])$('r'+i).hidden=true}peindreLigne();peindreDeux();peindreSalon();peindreBavard()}
+function montrer(e){fermerLigne();document.body.dataset.e=e;if(e!=='combat')finTactile();if(e==='menu'||e==='compte')montrerAjout();else{const j=$('ajout');if(j)j.hidden=true}{const o=e==='combat'&&mode!=='ligne'?'entr':'';if((SOC.occupe||'')!==o){SOC.occupe=o;publier()}}if(ecran==='fin'&&e!=='fin'){salleFin?.fermer();salleFin=null}if(['casier','boutique'].includes(ecran)&&e!==ecran)fermerCasier();ecran=e;if(['versus','combat','avant'].includes(e))aFeter.unshift(...rangerAnnonces());if(e==='casier')ouvrirCasier();if(e==='boutique')ouvrirBoutique();if(e==='carriere')ouvrirCarriere();if(e==='menu')$('bourse').innerHTML=montant(solde());if(e==='fin'||e==='menu')annoncerPlusTard();for(const x of ECRANS)$(x).hidden=x!==e;const c=e==='combat';$('hud').hidden=$('bpause').hidden=!c;$('pause').hidden=$('reprise').hidden=true;perdu=false;$('c').style.visibility=EN3D.includes(e)||e==='combat'||e==='versus'?'':'hidden';if(EN3D.includes(e)){cine?.aller(e);montrerHeros();$('bpause').hidden=true}$('lien').hidden=true;if(e!=='depart')if(!c){annonce('');$('ultime').hidden=$('titre').hidden=true;for(const i of [0,1,2,3])$('r'+i).hidden=true}peindreLigne();peindreDeux();peindreSalon();peindreBavard()}
 const PREMIER={depart:'#entrer',menu:'.tu',perso:'#go',carte:'[aria-pressed=true]',ranked:'#classe',fin:'#encore',adieu:'#relancer',defis:'#dfcorps .prendre,#dfong [aria-selected=true]',rangs:'#rangs [aria-selected=true]',carriere:'#crliste button',compte:'#cppseudo',deux:'.dxbas button:not([hidden]):not(:disabled)',jouer:'.jm.ouvert .jb button',avant:'#avarenes button,#avok',casier:'#csarmes [aria-selected=true]',boutique:'#bqgrille button',reglages:'[aria-selected=true]'};
 let dernierTu=null;
 function focaliser(){if(ecran==='combat'){document.activeElement?.blur();return}const q=ecran==='menu'&&dernierTu||PREMIER[ecran]&&Q(PREMIER[ecran],$(ecran)).find(b=>b.offsetParent);q?.focus({preventScroll:true})}
@@ -267,7 +268,7 @@ function retour(){if(occupe()||echapper())return;if(fermerLigne()){recule();foca
 // quitter pendant le vote ou le choix du combattant
 function partirAvant(){const D=duelL;if(!D||D.etape==='charge')return;recule();D.clos=true;D.quitter();passer(()=>retourLigne())}
 // Un site ne peut pas fermer son propre onglet : on coupe tout proprement et on dit au revoir.
-function quitterJeu(){if(window.JZ_WEB&&dojo){publier({hors:true});location.href='../app/';return}musique('');try{document.exitFullscreen?.()?.catch?.(()=>{})}catch(e){}publier({hors:true});montrer('adieu');try{window.close()}catch(e){}}
+function quitterJeu(){if(window.JZ_WEB&&dojo){publier({hors:true});Promise.race([synchroniser(),new Promise(r=>setTimeout(r,2500))]).finally(()=>location.href='../app/');return}musique('');try{document.exitFullscreen?.()?.catch?.(()=>{})}catch(e){}publier({hors:true});montrer('adieu');try{window.close()}catch(e){}}
 function entrer(){if(occupe())return;reveiller();valide();musique('menu');passer(()=>montrer('menu'))}
 
 addEventListener('keydown',e=>{
@@ -353,7 +354,7 @@ let acc=0,t0=0,temps=0,chauffe=0;const PAS=1000/RYTHME;
 // limite d'images par seconde choisie dans les réglages (0 : aucune), et compteur
 // Dans Dojo, au-dessus de 60, le jeu n'est plus calé sur l'écran : sa vitesse ne se mesure pas, et la limite doit toujours s'appliquer.
 const LIBRE=!!window.JZ_DIRECT&&!window.JZ_WEB,PLAFOND=380;
-let prevu=0,nIm=0,tIm=0,hz=16.7;const trop=t=>{if(window.duel?.banc)return false;const d=1000/(opt.ips||PLAFOND);if(!LIBRE&&(!opt.ips||hz>=d*.93))return false; // dans un navigateur, l'écran limite déjà
+let prevu=0,nIm=0,tIm=0,hz=16.7;const trop=t=>{if(window.duel?.banc)return false;const v=opt.ips||(tactile()?60:0),d=1000/(v||PLAFOND);if(!LIBRE&&(!v||hz>=d*.93))return false; // dans un navigateur, l'écran limite déjà
   if(t<prevu-(LIBRE?.35:hz*.4))return true;prevu=Math.max(prevu+d,t-d*.5);return false};
 // vitesse de l'écran, mesurée au calme dans les menus
 const ecarts=[];let tBrut=0,mesure=0;function mesurer(t){const e=t-tBrut;tBrut=t;if(!['depart','menu','casier','boutique','deux','reglages'].includes(ecran)||e<2||e>60||mesure>4)return;ecarts.push(e);if(ecarts.length>=90){ecarts.sort((a,b)=>a-b);hz=Math.min(mesure?hz:99,ecarts[30]);ecarts.length=0;mesure++;regler()}}
@@ -362,7 +363,7 @@ const regler=()=>V.cadence(Math.max(hz,16.7),(n,h)=>{opt.nivAuto=n;opt.nivHaut=h
 const direPret=()=>{const D=duelL;if(D?.moiPret&&!D.dit){D.dit=true;D.pret()}};
 function avancerLigne(ms){const D=duelL;acc=Math.min(acc+ms,100);while(acc>=PAS){acc-=PAS;if(D.jeu.tic(menuLigne?{n:{}}:seul()))videAppuis();else{acc=0;break}if(ecran!=='combat')break}D.pousser()}
 // fenêtre réduite ou cachée : l'affichage s'arrête, mais en ligne le combat continue de se calculer. Sinon les autres joueurs restent figés à attendre.
-function relais(){if(mode!=='ligne'||!duelL||!t0)return;const t=performance.now(),ms=t-t0;if(ms<220)return;t0=t-16;if(ecran==='versus'){direPret();vsT-=ms;if(vsT<=0)finVersus()}else if(ecran==='combat'&&duelL.jeu){relacher();acc=0;for(let r=Math.min(ms,1200);r>0&&ecran==='combat'&&duelL;r-=90)avancerLigne(Math.min(r,90));if(ecran==='combat')duelL?.surveiller()}}
+function relais(){if(mode!=='ligne'||!duelL||!t0)return;const t=performance.now(),ms=t-t0;if(ms<220)return;t0=t-16;if(ecran==='versus'){direPret();vsT-=ms;if(vsT<=0)finVersus()}else if(ecran==='combat'&&duelL.jeu){if(document.hidden)relacher();acc=0;for(let r=Math.min(ms,1200);r>0&&ecran==='combat'&&duelL;r-=90)avancerLigne(Math.min(r,90));if(ecran==='combat')duelL?.surveiller()}}
 try{const u=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),120)'],{type:'text/javascript'})),q=new Worker(u);q.onmessage=relais;q.onerror=()=>setInterval(relais,120)}catch(e){setInterval(relais,120)}
 function frame(t){
   requestAnimationFrame(frame);mesurer(t);if(trop(t))return;nIm++;if(t-tIm>=500){if(opt.compteur)$('ips').textContent=Math.round(nIm*1000/(t-tIm))+' IPS';$('ips').hidden=!opt.compteur;nIm=0;tIm=t}
@@ -404,12 +405,13 @@ try{
   const majDefis=()=>{majW();const n=aPrendre();$('dfpetit').textContent=n?`${n} récompense${n>1?'s':''} à prendre`:'Jour, semaine, exploits';$('dfnb').hidden=!n;$('dfnb').textContent=n;for(const i of [0,1])if(!permis(i,opt.pick[i]))opt.pick[i]=i;if(ecran==='defis')peindreDefis();else if(ecran==='perso')peindre();$('csniveau').textContent='Niveau '+niveau(compte.prog.v.xp||0).n};surCompte(majDefis);
   installer({P,ecran:()=>ecran,clic,fiche:ouvrirFiche,signal:()=>{ton(660,880,.12,'triangle',.12);ton(880,1320,.18,'triangle',.12,.12)},ecrire:c=>{fermerLigne();ouvrirTchat(c)},duel:lancerLigne,ouvrir:ouvrirLigne,rangs:()=>passer(ouvrirRangs),classer,format:f=>f?formatClasse=(choisirMode(f===4?'classe2':''),f):formatClasse,salon:suivreChef,montre:()=>{},heros:montrerHeros,podium:L=>{if(ecran==='rangs')cine?.heros(L.map(p=>p&&figure(p.k,p.moi)))}});
   // invitation acceptée dans Dojo : on entre tout de suite dans le groupe de l'ami
+  const sauver=()=>installerSauvegarde({dojo,lireProg,unir,dit:()=>{if(ecran==='defis')peindreDefis()},lit:()=>({prog:compte.prog,rang:lireRang(),eq:{peaux:{...opt.peaux},ban:opt.ban,titre:opt.titre}}),met:o=>{const q=o.eq;if(q){const n={peaux:lirePeaux(q.peaux),ban:String(q.ban||'clan').slice(0,20),titre:String(q.titre||'nouveau').slice(0,20)};if(JSON.stringify(n)!==JSON.stringify({peaux:opt.peaux,ban:opt.ban,titre:opt.titre})){Object.assign(opt,n);garder()}}mettreRang(o.rang);adopter(o.prog)}});
   const rejoindreAmi=()=>{const s=dojo?.salle;if(!s||Date.now()-s.t>18e4)return;const t0=Date.now(),h=setInterval(()=>{if(SOC.groupe||Date.now()-t0>60000){clearInterval(h);return}if(SOC.etat==='ligne'&&ecran==='menu'){clearInterval(h);rejoindreGroupe(s.c)}},300)};
   const demarrer=()=>{focaliser();requestAnimationFrame(frame)},ouverture=window.OUVERTURE;musique('menu');
   montrer('depart');V.prechauffer();$('jauge').style.setProperty('--v','100%');
-  if(location.hash==='#direct'||!ouverture){pret=true;if(!reprendreCompte())compteInvite();majDefis();$('charge').hidden=true;demarrer()}
+  if(location.hash==='#direct'||!ouverture){pret=true;if(!reprendreCompte())compteInvite();sauver();majDefis();$('charge').hidden=true;demarrer()}
   else{musique('');cine.aller('fin'); // premier affichage préparé derrière l'illustration
-    ouverture.pret(()=>{pret=true;verrou=performance.now()+500;cine.t=0;if(reprendreCompte())montrer('menu');else if(dojo){compteInvite();montrer('menu')}else{montrer('compte');ouvrirCompte(moi.pseudo)}rejoindreAmi();majDefis();musique('menu');bruitage('masse',{v:.7});demarrer()})}
+    ouverture.pret(()=>{pret=true;verrou=performance.now()+500;cine.t=0;if(reprendreCompte())montrer('menu');else if(dojo){compteInvite();montrer('menu')}else{montrer('compte');ouvrirCompte(moi.pseudo)}sauver();rejoindreAmi();majDefis();musique('menu');bruitage('masse',{v:.7});demarrer()})}
   if(window.claude?.use)connecter(); // dès le menu : le classement mondial, et les défis reçus si on a un pseudo
   window.duel={appui:c=>appui({code:c,repeat:false}),releve:c=>releve({code:c}),cogne:(de,sur,d)=>hit(E.F[sur],d,6,.05,.8,-.5,de),compte,get cine(){return cine},moi,SOC,get duelL(){return duelL},E,opt,V,update,start,etatSon,bouger,get couche(){return couche()},etat:()=>({ecran,mode,paused,rideau:occupe(),perdu,arene}),pause};
 }catch(e){console.error(e);$('charge').querySelector('p').textContent="Le jeu n'a pas pu démarrer. Il faut un navigateur récent avec la 3D (WebGL) activée.";$('jauge').hidden=true}

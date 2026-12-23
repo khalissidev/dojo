@@ -395,14 +395,14 @@ export async function creer(cv,progres){
       float k=(abs(a+b-2.*m)+abs(e+f-2.*m))*p;float t=smoothstep(.0045,.014,k)*(1.-smoothstep(70.,190.,p)*.7);float fe=step(c.a,.75);t*=mix(1.,.16,fe);float l=dot(c.rgb,vec3(.3,.59,.11));t*=1.-smoothstep(1.2,2.6,l);c.rgb=mix(c.rgb,c.rgb*.16+ce*.05,t*.86*fo);}}
      gl_FragColor=vec4(c.rgb,al>.5?c.a:1.);}`});comp.addPass(encre);{const rd=encre.render.bind(encre);encre.render=(r,w,q,...z)=>{encre.uniforms.tP.value=q.depthTexture;rd(r,w,q,...z)}}
   const eclatP=new UnrealBloomPass(new T.Vector2(4,4),.20,.62,1.25);comp.addPass(eclatP);const finale=new ShaderPass(passeFinale()),FU=finale.uniforms;comp.addPass(finale);
-  let niveau=0,lent=0,vues=0,auto=true,imp=0;
-  const MOB=document.documentElement.classList.contains('tact'),POINTS=MOB?[2.4e6,1.9e6,1.5e6,1.15e6,.8e6]:[5e6,3.4e6,2.1e6,2.08e6,1.45e6],LISSE=MOB?[4,4,2,2,2]:[4,4,4,4,2],OMBRE=MOB?[1536,1536,1024,1024,768]:[2048,2048,1536,1024,1024],PERIODE=[1,2,2,3,3];
+  let fige=null,niveau=0,lent=0,vues=0,auto=true,imp=0;
+  const MOB=document.documentElement.classList.contains('tact'),POINTS=MOB?[1.6e6,1.1e6,.8e6,.62e6,.5e6]:[5e6,3.4e6,2.1e6,2.08e6,1.45e6],LISSE=MOB?[4,4,2,2,2]:[4,4,4,4,2],OMBRE=MOB?[1536,1536,1536,1024,1024]:[2048,2048,1536,1024,1024],PERIODE=MOB?[1,1,2,2,3]:[1,2,2,3,3];if(MOB)rr.shadowMap.type=T.PCFShadowMap;
   function taille(){W=innerWidth;H=innerHeight;const pr=Math.min(devicePixelRatio||1,2,Math.sqrt(POINTS[niveau]/Math.max(1,W*H)));rr.setPixelRatio(pr);rr.setSize(W,H,false);comp.setPixelRatio(pr);comp.setSize(W,H);{const g=Math.max(1,H*pr/860);encre.uniforms.px.value.set(g/(W*pr),g/(H*pr))}cam.aspect=W/H;FU.asp.value=W/H;cam.updateProjectionMatrix();for(const k in semis)semis[k].material.uniforms.hp.value=H*pr/720;
     fumee.o.material.uniforms.k.value=eclat.o.material.uniforms.k.value=H*pr/(2*tan)}
-  function qualite(n){n=Math.max(0,Math.min(4,n));if(n===niveau&&qualite.ok)return;qualite.ok=true;niveau=n;for(const t of [comp.renderTarget1,comp.renderTarget2])if(t.samples!==LISSE[n]){t.samples=LISSE[n];t.dispose()}const o=OMBRE[n];if(sol.shadow.mapSize.x!==o){sol.shadow.mapSize.set(o,o);if(sol.shadow.map){sol.shadow.map.dispose();sol.shadow.map=null}}taille()}
+  function qualite(n){n=Math.max(0,Math.min(4,n));if(n===niveau&&qualite.ok)return;qualite.ok=true;niveau=n;for(const t of [comp.renderTarget1,comp.renderTarget2]){const l=MOB&&t===comp.renderTarget1?0:LISSE[n];if(t.samples!==l){t.samples=l;t.dispose()}}const o=OMBRE[n];if(sol.shadow.mapSize.x!==o){sol.shadow.mapSize.set(o,o);if(sol.shadow.map){sol.shadow.map.dispose();sol.shadow.map=null}}fige=null;taille()}
   // en automatique : dès que les images arrivent en retard sur ce que l'écran peut montrer, on allège d'un cran
   let but=16.7,surNiveau=null,bon=0,haut=1; // bon : images d'affilée à la bonne vitesse ; haut : meilleur cran que cet ordinateur tient
-  function surveiller(ms,seuil){if(!auto||document.hidden||ms>200)return;vues++;if(vues<25)return;lent=lent?lent*.95+ms*.05:ms;if(lent<but*1.07)bon++;if(vues>75&&lent>Math.max(but*1.17,but+1.3)*seuil&&niveau<4){qualite(niveau+1);haut=niveau;bon=vues=0;lent=0;surNiveau?.(niveau,haut)}}
+  function surveiller(ms,seuil){if(!auto||document.hidden||ms>(MOB?700:200))return;if(MOB)ms=Math.min(ms,120);vues++;if(vues<(MOB?8:25))return;lent=lent?lent*.95+ms*.05:ms;if(lent<but*1.07)bon++;if(vues>(MOB?26:75)&&lent>Math.max(but*1.17,but+1.3)*seuil&&niveau<4){qualite(niveau+(MOB&&lent>but*1.6?2:1));haut=niveau;bon=vues=0;lent=0;surNiveau?.(niveau,haut)}}
   // ---- arènes : chargées à la demande, deux gardées en mémoire ----
   const lieux=new Map(),enCours={};let ici=null,amb='';
   function lieu(n,avance){if(lieux.has(n))return Promise.resolve(lieux.get(n));return enCours[n]||(enCours[n]=chargerLieu({id:n,...ARENES.find(a=>a.id===n).decor},rr,avance).then(L=>{L.d=ARENES.find(a=>a.id===n).decor;L.fines=ARENES.find(a=>a.id===n).fines;L.vie=creerVie(n,L,{eclat,fumee,bruit});sc.add(L.M);lieux.set(n,L);delete enCours[n];for(const [k,q] of lieux)if(lieux.size>(MOB?1:2)&&k!==n&&k!==amb){sc.remove(q.M);q.vie.liberer();q.liberer();lieux.delete(k)}return L}).catch(e=>{delete enCours[n];throw e}))}
@@ -419,7 +419,7 @@ export async function creer(cv,progres){
   let studio='';const fondsS={},plan=new T.Mesh(new T.PlaneGeometry(70,40),new T.ShadowMaterial({opacity:.5}));plan.rotation.x=-Math.PI/2;plan.position.y=.004;plan.receiveShadow=true;plan.material.depthWrite=false;plan.visible=false;sc.add(plan);
   function entrerStudio(id){if(studio===id)return;studio=id;const l=LUM[id];if(ici)ici.M.visible=false;air.visible=false;recul.visible=false;plan.visible=id!=='podium';plan.material.color.set(l.o);sol.position.set(...l.p).normalize().multiplyScalar(45);sol.color.set(l.c);sol.intensity=l.i;hemi.color.setRGB(...l.h);hemi.groundColor.setRGB(...l.b);hemi.intensity=1;eclairage.g.value.set(...l.g);eclairage.k.value.setRGB(...l.k);teinteVisage([1.12,1.08,1.05]);
     FU.om.value.set('#f6f2ff');FU.ha.value.set('#ffffff');FU.co.value=1.36;FU.sa.value=1.26;FU.vi.value=0;encre.uniforms.al.value=1;FU.fo.value=1;rr.setClearAlpha(0);rr.shadowMap.needsUpdate=true}
-  function sortirStudio(){if(!studio)return;studio='';plan.visible=false;air.visible=true;if(ici)ici.M.visible=true;encre.uniforms.al.value=0;FU.fo.value=0;FU.vi.value=.16;rr.setClearAlpha(1);cam.clearViewOffset();cam.aspect=W/H;cam.updateProjectionMatrix();if(ici)poserAmb(amb,ici);rr.shadowMap.needsUpdate=true}
+  function sortirStudio(){if(!studio)return;fige=null;studio='';plan.visible=false;air.visible=true;if(ici)ici.M.visible=true;encre.uniforms.al.value=0;FU.fo.value=0;FU.vi.value=.16;rr.setClearAlpha(1);cam.clearViewOffset();cam.aspect=W/H;cam.updateProjectionMatrix();if(ici)poserAmb(amb,ici);rr.shadowMap.needsUpdate=true}
   function cadrerStudio(s){const f=fondsS[s.fond]||(fondsS[s.fond]=(()=>{const t=new T.TextureLoader().load(s.fond);t.colorSpace=T.NoColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;return t})()),q=s.cadre();FU.tF.value=f;FU.uF.value.set(W/q.width,H/q.height,-q.left/q.width,(q.bottom-H)/q.height);cam.aspect=q.width/q.height;cam.setViewOffset(q.width,q.height,-q.left,-q.top,W,H)}
   // l'arrivée d'un combattant dans le studio : souffle de poussière, onde et trait de lumière à sa couleur
   function atterrir(x,y,z,c){const C=new T.Color(c).multiplyScalar(2);onde(x,y+.08,2.6,c,20,true);flash(x,y+1.2,2.6,c,9);for(let i=0;i<22;i++){const a=rnd(0,6.28),w=rnd(.05,.17);fumee.jet(x+Math.cos(a)*.3,y+.12,z+Math.sin(a)*.3,Math.cos(a)*w,rnd(.005,.03),Math.sin(a)*w*.5,rnd(20,38),rnd(.5,1.0),blanc,{a:.55,gr:1.8});if(i%2)trait.jet(x,y+rnd(.1,.9),z+.3,Math.cos(a)*rnd(.1,.24),rnd(.05,.26),rnd(14,26),.04,C)}}
@@ -427,14 +427,16 @@ export async function creer(cv,progres){
   taille();addEventListener('resize',taille);
   // reflet de la scène dans l'eau : une seconde prise de vue, symétrique, à demi-résolution
   const mir=new T.PerspectiveCamera(),rMir=new T.WebGLRenderTarget(8,8,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter}),mPl=new T.Plane(),mV=new T.Vector4(),mQ=new T.Vector4();let tic=0;
-  function reflet(){const e=ici?.flaques||ici?.mer;if(!e)return;const U=e.u||e.material.uniforms,on=niveau<=1;U.uR.value=on?1:0;if(!on)return;if(niveau===1&&U.tR.value&&(tic=(tic+1)%3))return;const fin_=niveau?.32:.5; // le reflet coûte cher : une image sur trois, en plus petit
+  function reflet(){const e=ici?.flaques||ici?.mer;if(!e)return;const U=e.u||e.material.uniforms,on=niveau<=1&&!MOB;U.uR.value=on?1:0;if(!on)return;if(niveau===1&&U.tR.value&&(tic=(tic+1)%3))return;const fin_=niveau?.32:.5; // le reflet coûte cher : une image sur trois, en plus petit
     const w=Math.max(8,W*rr.getPixelRatio()*fin_|0),h=Math.max(8,H*rr.getPixelRatio()*fin_|0);if(rMir.width!==w||rMir.height!==h)rMir.setSize(w,h);const y=e.u?e.y:e.position.y;
     cam.updateMatrixWorld();mir.position.set(cam.position.x,2*y-cam.position.y,cam.position.z);v1.set(0,0,-1).transformDirection(cam.matrixWorld);v1.y*=-1;v2.set(0,1,0).transformDirection(cam.matrixWorld);v2.set(-v2.x,v2.y,-v2.z).negate();mir.up.set(0,1,0);v1.add(mir.position);mir.lookAt(v1);mir.updateMatrixWorld();mir.projectionMatrix.copy(cam.projectionMatrix);
     U.mR.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(mir.projectionMatrix).multiply(mir.matrixWorldInverse);
     mPl.set(v3.set(0,1,0),-y-.02).applyMatrix4(mir.matrixWorldInverse);mV.set(mPl.normal.x,mPl.normal.y,mPl.normal.z,mPl.constant);const p=mir.projectionMatrix;mQ.set((Math.sign(mV.x)+p.elements[8])/p.elements[0],(Math.sign(mV.y)+p.elements[9])/p.elements[5],-1,(1+p.elements[10])/p.elements[14]);mV.multiplyScalar(2/mV.dot(mQ));p.elements[2]=mV.x;p.elements[6]=mV.y;p.elements[10]=mV.z+1;p.elements[14]=mV.w;
     const caches=[];for(const o of [...(e.L||[e]),JU.G,air,fumee.o,eclat.o,trait.o,...sceaux,...ombres,...J.flatMap(j=>[j.rond,j.nom]),recul])if(o.visible){o.visible=false;caches.push(o)}const au=rr.shadowMap.autoUpdate,nu=rr.shadowMap.needsUpdate;rr.shadowMap.autoUpdate=false;rr.shadowMap.needsUpdate=false;
     rr.setRenderTarget(rMir);rr.clear();rr.render(sc,mir);rr.setRenderTarget(null);rr.shadowMap.autoUpdate=au;rr.shadowMap.needsUpdate=nu;for(const o of caches)o.visible=true;U.tR.value=rMir.texture}
-  function dessiner(){if(!studio)reflet();eclatP.enabled=niveau<3&&!studio;comp.render()} // en automatique, seule la finesse baisse : l'image ne change pas d'aspect en plein combat
+  // téléphone : les ombres du décor sont calculées une seule fois par arène, puis gardées. Les combattants ont leur rond d'ombre au sol.
+  function figerOmbres(){if(fige===ici)return;fige=ici;const L=[];sc.traverseVisible(o=>{if(o.isMesh&&o.castShadow)L.push(o)});const decor=new Set();ici.M.traverse(o=>decor.add(o));const D=L.filter(o=>!decor.has(o));for(const o of D)o.castShadow=false;const c=rr.getRenderTarget();rr.shadowMap.needsUpdate=true;rr.setRenderTarget(rChaud);rr.render(sc,cam);rr.setRenderTarget(c);for(const o of D)o.castShadow=true}
+  function dessiner(){if(!studio)reflet();eclatP.enabled=niveau<(MOB?1:3)&&!studio;comp.render()} // en automatique, seule la finesse baisse : l'image ne change pas d'aspect en plein combat
   const JU=creerJutsus({sc,cam,J,FU,eclat,trait,fumee,flash,onde,entaille,rayons,secouer:v=>{secousse=Math.max(secousse,v)},CHARS,AURA,calme});
   function effets(k,st){
     if(suites.length){const S0=suites;suites=[];for(const q of S0)(q.d-=k)<=0?q.f():suites.push(q)}
@@ -446,7 +448,7 @@ export async function creer(cv,progres){
   // ---- scènes des menus : les combattants posés dans l'arène, filmés librement ----
   const troupe={};let enScene=false,visage0=null;
   const lampe=new T.DirectionalLight('#fff1e0',0);sc.add(lampe,lampe.target);
-  function scene(s,ms){if(!ici)return;if(s.studio)entrerStudio(s.studio.id);else sortirStudio();const k=Math.min(4,ms/16.67)*(s.v??1),dt=k/60,st={t:s.t,sec:false,tick:s.t*60|0};
+  function scene(s,ms){if(!ici)return;fige=null;if(s.studio)entrerStudio(s.studio.id);else sortirStudio();const k=Math.min(4,ms/16.67)*(s.v??1),dt=k/60,st={t:s.t,sec:false,tick:s.t*60|0};
     surveiller(ms,1.25);
     if(!enScene){enScene=true;recul.visible=false;cacher();JU.cacher();if(visage0)teinteVisage(visage0.map(v=>Math.min(1.25,v*1.32)));for(const g of [...depot,...proj,...sceaux])g.visible=false}
     temps.value=s.t;if(!studio&&ici.mob&&ici.fines[0]?.mv)ici.mob.position.x=wx((ici.fines[0].x0+ici.fines[0].x1)/2+decalage(ici.fines[0],st.tick));if(!studio)ici.vie.maj(s.t,k,H*rr.getPixelRatio()/720);
@@ -467,9 +469,9 @@ export async function creer(cv,progres){
     ici.vie.maj(st.t,st.pause?0:k,H*rr.getPixelRatio()/720,!st.pause&&!st.demo);
     for(const g of sceaux){g.children.forEach(m=>{if(m.userData.v)m.rotation.z=st.t*m.userData.v});g.scale.setScalar(1+.03*Math.sin(st.t*2+g.position.x))}
     // ombres : une image sur deux quand l'ordinateur peine
-    rr.shadowMap.autoUpdate=PERIODE[niveau]===1;if(PERIODE[niveau]>1&&(imp=(imp+1)%PERIODE[niveau])===0)rr.shadowMap.needsUpdate=true;choc*=Math.pow(.86,k);v3.copy(choqueEn).project(cam);FU.ab.value=calme?0:choc*.22;FU.ce.value.set(v3.x*.5+.5,v3.y*.5+.5);FU.fl.value=0;FU.t.value=st.t%10;FU.gr.value+=((st.ralenti>0?.5:0)-FU.gr.value)*.2;
+    rr.shadowMap.autoUpdate=PERIODE[niveau]===1;if(MOB)rr.shadowMap.autoUpdate=false;else if(PERIODE[niveau]>1&&(imp=(imp+1)%PERIODE[niveau])===0)rr.shadowMap.needsUpdate=true;choc*=Math.pow(.86,k);v3.copy(choqueEn).project(cam);FU.ab.value=calme?0:choc*.22;FU.ce.value.set(v3.x*.5+.5,v3.y*.5+.5);FU.fl.value=0;FU.t.value=st.t%10;FU.gr.value+=((st.ralenti>0?.5:0)-FU.gr.value)*.2;
     if(!st.F.length)cacher();else for(let i=st.F.length;i<4;i++)if(J[i].p?.g.visible||J[i].nom.visible||J[i].rond.visible)cacheUn(J[i],i);st.F.forEach((f,i)=>{const j=J[i];changer(j,st.cles[i]);if(j.p.peau!==st.peaux?.[i]){j.p.peau=st.peaux?.[i];j.p.tenue=null}if((st.fin&&st.fin-1!==i)){j.p.g.visible=j.rond.visible=j.nom.visible=j.cr.visible=j.chaine.visible=j.croc.visible=j.poids.visible=ombres[i].visible=false;j.tr.forEach(t=>t.vide());return}animer(j,f,st,k,dt)});
-    objets(st,k);camera(st,k);JU.maj(st,k);effets(k,st);dessiner();
+    objets(st,k);camera(st,k);JU.maj(st,k);effets(k,st);if(MOB)figerOmbres();dessiner();
   }
   const cacheUn=(j,i)=>{ombres[i].visible=false;j.tr.forEach(t=>t.vide());if(j.p)j.p.g.visible=false;for(const o of [j.rond,j.nom,j.cr,j.chaine,j.croc,j.poids])o.visible=false};
   function cacher(){J.forEach(cacheUn)}

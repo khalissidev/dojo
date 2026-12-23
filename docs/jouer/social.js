@@ -1,5 +1,6 @@
 // En ligne : profil, amis, groupes, défis et file classée. S'appuie sur ce que la page peut partager entre ses visiteurs connectés.
 // Tout passe par l'état que chacun montre aux autres (« présence ») : rien n'est perdu si un message saute.
+import {aSauver} from './sauvegarde.js';
 import {Duel} from './reseau.js';
 import {CHARS} from './fiches.js';
 import {ARENES} from './arenes.js';
@@ -25,7 +26,7 @@ const lire=()=>{try{return JSON.parse(localStorage.getItem(CLE)||'{}')}catch(e){
 // Lancé depuis Dojo : le pseudo, le code ami et les amis sont partagés avec le launcher (window.DOJO, lu avant le jeu)
 const DJ=window.DOJO&&typeof window.DOJO==='object'?window.DOJO:null;let djEnvoi=0,djVu='';
 function partager(){if(!DJ||djEnvoi)return;djEnvoi=setTimeout(()=>{djEnvoi=0;const c=S.carte?.()||{},b=titre(c.ti),R=rang(moi.pz),o={id0:moi.id0,code:moi.code,pseudo:moi.pseudo,amis:moi.amis,ignores:moi.ignores,jeu:'jutsu-zen',banniere:`ban-${banniere(c.ba).id}.webp`,titre:b.nom,titreR:b.r,rang:R.titre,rangC:R.c,pz:moi.pz,...S.resume?.()},h=JSON.stringify(o);if(h===djVu)return;djVu=h;if(window.JZ_WEB){try{localStorage.setItem('dojo-web',JSON.stringify({...DJ,...o,t:Date.now(),salle:null}))}catch(e){}return}fetch('dojo-profil',{method:'POST',body:JSON.stringify({...o,t:Date.now()})}).catch(()=>{})},400)}
-const garder=()=>{partager();try{localStorage.setItem(CLE,JSON.stringify({t:Date.now(),id0:moi.id0,pseudo:moi.pseudo,elo:moi.elo,pz:moi.pz,serie:moi.serie,v:moi.v,d:moi.d,perso:moi.perso,amis:moi.amis,ignores:moi.ignores,cours:moi.cours||null,der:moi.der||[]}))}catch(e){}};
+const garder=()=>{partager();aSauver();try{localStorage.setItem(CLE,JSON.stringify({t:Date.now(),id0:moi.id0,pseudo:moi.pseudo,elo:moi.elo,pz:moi.pz,serie:moi.serie,v:moi.v,d:moi.d,perso:moi.perso,amis:moi.amis,ignores:moi.ignores,cours:moi.cours||null,der:moi.der||[]}))}catch(e){}};
 {const o=lire();if(DJ){if(!o.id0&&typeof DJ.id0==='string')o.id0=DJ.id0;if(DJ.pseudo)o.pseudo=DJ.pseudo;if(DJ.id0)o.id0=DJ.id0;if(DJ.amis&&typeof DJ.amis==='object'){if(!o.t)o.amis={...DJ.amis,...o.amis};else if(DJ.t>o.t){o.amis=DJ.amis;o.ignores=DJ.ignores}}}
   moi.id0=typeof o.id0==='string'?o.id0:auHasard(12);moi.pseudo=propre(o.pseudo);moi.elo=entier(o.elo,100,3000,1000);moi.pz=entier(o.pz,0,99999,0);moi.serie=entier(o.serie,0,999,0);moi.v=entier(o.v,0,1e6,0);moi.d=entier(o.d,0,1e6,0);moi.der=(Array.isArray(o.der)?o.der:[]).filter(q=>Array.isArray(q)&&Number.isInteger(q[1])&&Math.abs(q[1])<200).map(q=>[q[0]?1:0,q[1]]).slice(-5);moi.perso=entier(o.perso,0,KM,0);if(o.amis&&typeof o.amis==='object')for(const c of Object.keys(o.amis).slice(0,60))if(/^[A-Z2-9]{6}$/.test(c))moi.amis[c]={n:propre(o.amis[c]?.n),e:entier(o.amis[c]?.e,100,3000,1000),z:entier(o.amis[c]?.z,0,99999,0),k:o.amis[c]?.k===50?50:entier(o.amis[c]?.k,0,KM,0)};
   if(Array.isArray(o.ignores))moi.ignores=o.ignores.filter(c=>/^[A-Z2-9]{6}$/.test(c)).slice(0,100);moi.cours=o.cours&&typeof o.cours==='object'?o.cours:null;moi.id='l'+moi.id0;moi.code=codeDe(moi.id)}
@@ -211,3 +212,7 @@ export function resultat(gagne,eloLui,pzLui,{silencieux=false,robot=false,parfai
   if(!robot){const att=1/(1+10**((eloLui-moi.elo)/400));moi.elo=Math.max(100,Math.round(moi.elo+32*((gagne?1:0)-att)))}
   moi.pz=Math.max(0,moi.pz+gain);moi.serie=gagne?moi.serie+1:0;gagne?moi.v++:moi.d++;moi.der=[...(moi.der||[]),[gagne?1:0,gain]].slice(-5);S.dernier={avant,t:Date.now()};moi.cours=null;garder();if(!silencieux)publier();deposer();return{avant,apres:moi.pz,gain,detail,monte:rang(moi.pz).i>rang(avant).i}}
 export function engager(o){moi.cours={t:Date.now(),...o};garder()} // partie contre un robot : quitter le jeu en route compte comme une défaite
+
+// rang classé, partagé entre les appareils du compte Dojo
+export const lireRang=()=>({elo:moi.elo,pz:moi.pz,serie:moi.serie,v:moi.v,d:moi.d,der:moi.der||[]});
+export function mettreRang(r){const n={elo:entier(r?.elo,100,3000,1000),pz:entier(r?.pz,0,99999,0),serie:entier(r?.serie,0,999,0),v:entier(r?.v,0,1e6,0),d:entier(r?.d,0,1e6,0),der:(Array.isArray(r?.der)?r.der:[]).filter(q=>Array.isArray(q)&&Number.isInteger(q[1])&&Math.abs(q[1])<200).map(q=>[q[0]?1:0,q[1]]).slice(-5)};if(JSON.stringify(n)===JSON.stringify(lireRang()))return;Object.assign(moi,n);garder();publier();change()}

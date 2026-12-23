@@ -6,6 +6,7 @@ import {montant} from './casier.js';
 import {liste,bonus,exploits,prendre,reste,BONUS} from './quetes.js';
 import {emote} from './emotes.js';
 import {dojo} from './social.js';
+import {synchro} from './sauvegarde.js';
 import {objet,vueBan} from './cartes.js';
 import {C,DEFIS,creer,connecter,inviter,sortir,defi,ouvert,solde} from './compte.js';
 const $=i=>document.getElementById(i),ec=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -34,7 +35,7 @@ export function peindreDefis(){const nj=liste('j').filter(q=>q.pret).length+(bon
   $('dfcorps').innerHTML=h;for(const b of $('dfong').children)b.onclick=()=>{page=b.dataset.p;X.clic();peindreDefis();$('dfong').querySelector('[aria-selected=true]').focus({preventScroll:true})};
   for(const b of $('dfcorps').querySelectorAll('.prendre'))b.onclick=()=>{const g=prendre(b.dataset.z,b.dataset.q);if(!g)return;X.son();X.gain?.(g);peindreDefis();($('dfcorps').querySelector('.prendre')||$('dfong').querySelector('[aria-selected=true]')).focus({preventScroll:true})};
   const n=niveau(C.prog.v.xp||0);$('dfcompte').innerHTML=`<b>Niveau ${n.n}</b><span class="qb" style="--v:${n.dans/n.pour}"><i></i></span>${montant(solde())}`;
-  $('dfqui').textContent=C.invite?'Tu joues en invité : ta progression reste dans ce navigateur.':C.nuage==='oui'?`Compte de ${C.pseudo}, sauvegardé en ligne.`:`Compte de ${C.pseudo}, gardé dans ce navigateur.`;$('cpsortir').textContent=C.invite?'Créer un compte':'Changer de compte';if(dojo){$('cpsortir').hidden=true;$('dfqui').textContent=`Compte Dojo de ${dojo.pseudo}.`}}
+  $('dfqui').textContent=C.invite?'Tu joues en invité : ta progression reste dans ce navigateur.':C.nuage==='oui'?`Compte de ${C.pseudo}, sauvegardé en ligne.`:`Compte de ${C.pseudo}, gardé dans ce navigateur.`;$('cpsortir').textContent=C.invite?'Créer un compte':'Changer de compte';if(dojo){$('cpsortir').hidden=true;$('dfqui').textContent=`Compte Dojo de ${dojo.pseudo}. ${{ok:'Ta progression te suit sur PC, Mac et téléphone.',coupe:'Pas de connexion : ta progression sera envoyée plus tard.',refuse:'Ta progression reste sur cet appareil pour l’instant.'}[synchro.etat]||''}`}}
 // annonces à la suite, une par combattant gagné
 // Un combattant gagné a droit à sa page. Tout le reste (émotes, titres, bannières, camouflages) tient sur une seule.
 let file=[];export function feter(L){L=L.filter(id=>!file.includes(id));if(!L.length)return;file.push(...L);if($('debloque').hidden)suivant()}
