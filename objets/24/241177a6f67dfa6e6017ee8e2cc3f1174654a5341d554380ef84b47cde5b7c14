@@ -1,0 +1,76 @@
+// Le casier : on choisit une arme, on lui met un camouflage, on voit ce qu'il reste à gagner.
+import * as T from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {arme} from './armes.js';
+import {WEAPONS,NOMS,CHARS} from './fiches.js';
+import {opt,garder} from './touches.js';
+import {temps} from './lieux.js';
+import {C,solde,acheter} from './compte.js';
+import {PEAUX,CRAR,RARETES,VITRINE,offre,cout,niveau,gagnee,avance,image,peindre,liberer,lirePeaux,peau} from './peaux.js';
+import {speciale,modeleCharge,chargerModele} from './modeles.js';
+import {EMOTES,dessin,gagneE} from './emotes.js';
+import {BANNIERES,TITRES,PERSOS,TEINTE,objet,acquis,progres,vueBan,carte,maCarte} from './cartes.js';
+const $=i=>document.getElementById(i),Q=(s,r=document)=>[...r.querySelectorAll(s)];
+const ARMES=Object.keys(WEAPONS).filter(k=>k!=='poings');
+let X=null,toile='csvue',choix='',sur=false,onglet='armes',ici='epee',vu='',R=null,sc=null,cam=null,obj=null,rot=0,neuf=false;
+const vignette=image;
+// ce que le joueur porte vraiment : seulement des camouflages gagnés
+export const portees=()=>{const o=lirePeaux(opt.peaux);for(const k in o)if(!gagnee(o[k],C.prog))delete o[k];return o};
+export function installerCasier(x){X=x;$('csarmes').innerHTML=ARMES.map(a=>`<button role="tab" data-a="${a}" aria-label="${NOMS[a]}" title="${NOMS[a]}"><img src="${X.P().armes[a]}" alt=""></button>`).join('');
+  Q('#csarmes button').forEach(b=>b.onclick=()=>{ici=b.dataset.a;vu=portees()[ici]||'';X.clic();peindreCasier()});
+  Q('#csong button').forEach(b=>b.onclick=()=>{onglet=b.dataset.o;X.clic();peindreCasier()})}
+export function ouvrirCasier(){vu=portees()[ici]||'';allumer('csvue');peindreCasier()}
+function allumer(t){toile=t;pose='';if(!R){try{R=new T.WebGLRenderer({canvas:$(t),antialias:true,alpha:true});R.toneMapping=T.NoToneMapping;sc=new T.Scene();const g=new T.PMREMGenerator(R);sc.environment=g.fromScene(new RoomEnvironment(),.03).texture;sc.environmentIntensity=.55;const a=new T.DirectionalLight('#fff3df',1.7);a.position.set(-2,3,4);const b=new T.DirectionalLight('#7fb6ff',1.1);b.position.set(3,-1,-3);sc.add(a,b);cam=new T.PerspectiveCamera(26,1,.1,20);cam.position.set(0,0,5)}catch(e){R=null}}
+  obj=null}
+export function fermerCasier(){if(!R)return;if(obj)liberer(obj);R.dispose();R.forceContextLoss();const c=$(toile),n=c.cloneNode();c.replaceWith(n);R=null;obj=null}
+function poser(){if(!R)return;if(speciale(vu)&&!modeleCharge(vu)){const v=vu;chargerModele(v).then(()=>{if(R&&vu===v)poser()}).catch(()=>{});return}if(obj){sc.remove(obj);liberer(obj)}const m=peindre(arme(ici,'#ffb52e'),vu),b=new T.Box3().setFromObject(m),q=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3());m.position.sub(q);const h=new T.Group();h.add(m);h.scale.setScalar(2.3/Math.max(s.x*.8,s.y));obj=new T.Group();h.rotation.z=ici==='gants'||ici==='arc'?0:-.6;obj.add(h);sc.add(obj);neuf=true}
+export function tourner(ms){if(!R||!obj)return;const c=R.domElement,w=c.clientWidth,h=c.clientHeight;if(!w)return;const d=Math.min(devicePixelRatio||1,1.5);if(c.width!==(w*d|0)||c.height!==(h*d|0)){R.setPixelRatio(d);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  rot+=Math.min(ms,60)*.0007;obj.rotation.y=Math.sin(rot)*.7;temps.value+=Math.min(ms,60)/1000;R.render(sc,cam)}
+let pose='';
+export function peindreCasier(){const P=C.prog,N=niveau(P.v.xp||0),p=portees(),eq=p[ici]||'',s=peau(vu),ok=gagnee(vu,P);$('csniv').textContent=`Niveau ${N.n}, encore ${N.pour-N.dans} XP`;Q('#csong button').forEach(b=>b.setAttribute('aria-selected',b.dataset.o===onglet));$('cscorps').hidden=onglet!=='armes';$('csemotes').hidden=onglet!=='emotes';$('cscartes').hidden=onglet!=='cartes';if(onglet==='cartes'){peindreCartes();return}
+  if(onglet==='emotes'){$('csemotes').innerHTML=EMOTES.map(e=>{const o=gagneE(e.id,P);return`<div class="${o?'':'ferme'}">${dessin(e.id)}<p>${o?'Débloquée':`${e.t}<br><b>${Math.min(e.n,e.f(P))} / ${e.n}</b>`}</p></div>`}).join('');return}
+  if(R&&(!obj||pose!==ici+vu)){pose=ici+vu;poser()}
+  Q('#csarmes button').forEach(b=>b.setAttribute('aria-selected',b.dataset.a===ici));
+  $('cspeaux').innerHTML=PEAUX.filter(q=>q.a?q.arme===ici&&gagnee(q.id,P):!q.prix||gagnee(q.id,P)).map(q=>{const o=gagnee(q.id,P);return`<button data-p="${q.id}" class="${o?'':'ferme'} ${q.id===eq?'mis':''}" aria-pressed="${q.id===vu}" style="--c:${CRAR[q.r]};${q.id?`--m:url(${vignette(q.id)})`:''}"><span class="mo_"></span><b>${q.nom}</b></button>`}).join('');
+  // un clic met le camouflage s'il est gagné ; sinon on voit ce qu'il faut faire
+  Q('#cspeaux button').forEach((b,i)=>b.onclick=()=>{vu=b.dataset.p;if(gagnee(vu,C.prog)&&vu!==eq){const p=portees();vu?p[ici]=vu:delete p[ici];opt.peaux=p;garder();X.equipe()}else X.clic();peindreCasier();$('cspeaux').children[i]?.focus({preventScroll:true})});
+  const [a,n]=vu?avance(s,P):[1,1];$('csnom').innerHTML=`<b>${s.nom}</b><span>${ok?NOMS[ici]:`${s.niv?`Atteins le niveau ${s.niv}`:s.t} : ${a.toLocaleString('fr')} / ${n.toLocaleString('fr')}`}</span>`}
+
+// ---------- la bannière et le titre ----------
+let vise='';
+function peindreCartes(){const P=C.prog,m=maCarte(P),q=objet(vise),v=q&&{ba:q.cle[0]==='b'?q.id:m.ba,ti:q.cle[0]==='t'?q.id:m.ti}||m,L=l=>l.filter(o=>!o.prix||acquis(o,P)),faire=o=>o.niv?`Atteins le niveau ${o.niv}`:o.t;
+  $('ctvue').innerHTML=carte({n:X.pseudo(),...v});
+  if(q&&!acquis(q,P)){const [a,n]=progres(q,P);$('ctinfo').innerHTML=`<b>${q.nom}</b>${faire(q)}<span class="jg"><i style="width:${Math.round(a/n*100)}%"></i></span>${a.toLocaleString('fr')} / ${n.toLocaleString('fr')}`}else $('ctinfo').innerHTML=`<b>${q?q.nom:'Ta bannière'}</b>Les autres joueurs la voient dans la salle. D’autres t’attendent à la boutique.`;
+  $('ctbans').innerHTML=L(BANNIERES).map(b=>{const o=acquis(b,P);return`<button data-o="${b.cle}" class="${o?'':'ferme'} ${m.ba===b.id?'mis':''}" style="--c:${CRAR[b.r]}"><img src="${vueBan(b.id)}" alt="" loading="lazy"><b>${b.nom}</b></button>`}).join('');
+  $('cttitres').innerHTML=L(TITRES).map(t=>{const o=acquis(t,P);return`<button data-o="${t.cle}" class="${o?'':'ferme'} ${m.ti===t.id?'mis':''}" style="--c:${TEINTE[t.r]}">${t.nom}</button>`}).join('');
+  Q('#cscartes [data-o]').forEach(b=>b.onclick=()=>{vise=b.dataset.o;const o=objet(vise);if(acquis(o,C.prog)){porter(o);X.equipe()}else X.clic();const h=b.parentNode.scrollTop;peindreCartes();const n=Q('#cscartes [data-o]').find(e=>e.dataset.o===vise);if(n){n.parentNode.scrollTop=h;n.focus({preventScroll:true})}})}
+function porter(o){if(o.cle[0]==='c')return;opt[o.cle[0]==='b'?'ban':'titre']=o.id;garder();X.porte()}
+export const mettre=cle=>{const o=objet(cle);if(o&&acquis(o,C.prog))porter(o)};
+
+function peindrePerso(){const o=PERSOS[0],c=CHARS.find(c=>c.id===o.id),ok=acquis(o,C.prog),S=solde(),b=$('bqachat');choix=o.cle;
+  $('bqcarte').innerHTML=`<img class="bqperso" src="${X.P()[c.id].plein}" alt="${c.name}">`;$('bqnom').innerHTML=`<small style="color:${CRAR[o.r]}">Combattant légendaire</small><b>${c.name}</b>`;
+  $('bqgrille').innerHTML=`<div class="bqfiche"><p>${c.titre}</p>${[[c.a,'Jutsu'],[c.b,'Jutsu'],[{n:c.ult,d:c.desc,k:c.ku},'Ultime'],[c.ev,'Éveil'],[{n:c.don.n,d:c.don.d,k:'禅'},'Atout']].map(([j,t])=>`<div><i lang="ja">${j.k}</i><span><small>${t}</small><b>${j.n}</b>${j.d}</span></div>`).join('')}<p class="jg_"><u style="width:${Math.min(100,ok?100:S/o.prix*100)}%"></u></p></div>`;
+  b.disabled=ok||S<o.prix;b.classList.toggle('sur',sur);b.innerHTML=ok?'À toi':S<o.prix?`Il te manque ${montant(o.prix-S)}`:sur?`Confirmer l’achat ${montant(o.prix)}`:`Acheter ${montant(o.prix)}`;$('bqaide').textContent=ok?'Tu peux le choisir pour tous tes combats.':'Seulement à la boutique. On gagne des ryō en jouant, surtout en ligne, et 100 de plus à la première victoire du jour.'}
+// ---------- la boutique ----------
+let rayon='armes';const RAYON=[...BANNIERES,...TITRES].filter(q=>q.prix);
+function peindreRayon(){const P=C.prog,S=solde(),s=objet(choix),ok=acquis(s,P),m=maCarte(P),ban=s.cle[0]==='b',eq=(ban?m.ba:m.ti)===s.id;
+  $('bqcarte').innerHTML=carte({n:X.pseudo(),...m,[ban?'ba':'ti']:s.id});$('bqnom').innerHTML=`<small style="color:${CRAR[s.r]}">${ban?'Bannière':'Titre'}</small><b>${s.nom}</b>`;
+  $('bqgrille').innerHTML=RAYON.map(p=>{const a=acquis(p,P),b=p.cle[0]==='b';return`<button data-p="${p.cle}" class="${b?'gb':'gt'} ${a?'mien':''}" aria-pressed="${p.cle===choix}" style="--c:${CRAR[p.r]};${b?`--m:url(${vueBan(p.id)})`:''}">${b?'<span class="mo_"></span>':''}<b${b?'':` style="color:${TEINTE[p.r]}"`}>${p.nom}</b><em>${a?'À toi':montant(p.prix)}</em></button>`}).join('');
+  Q('#bqgrille button').forEach((b,i)=>b.onclick=()=>{choix=b.dataset.p;sur=false;X.clic();peindreBoutique();$('bqgrille').children[i]?.focus({preventScroll:true})});
+  const b=$('bqachat');b.disabled=ok?eq:S<s.prix;b.classList.toggle('sur',sur);b.innerHTML=ok?eq?'Équipé':'Porter':S<s.prix?`Il te manque ${montant(s.prix-S)}`:sur?`Confirmer l’achat ${montant(s.prix)}`:`Acheter ${montant(s.prix)}`;
+  $('bqaide').textContent=ok?'Tu peux en changer quand tu veux dans le Casier.':'Ta bannière et ton titre s’affichent dans la salle, devant les autres joueurs.'}
+export const PIECE='<svg class="ryo" viewBox="0 0 20 26" aria-hidden="true"><ellipse cx="10" cy="13" rx="9" ry="12" fill="#8a5a08"/><ellipse cx="10" cy="12.300" rx="8" ry="10.800" fill="#ffc531"/><ellipse cx="10" cy="12.300" rx="5.800" ry="8.400" fill="none" stroke="#a56a08" stroke-width="1.300"/><path d="M10 6.500v11.600M7 9.500h6M7 13h6" stroke="#a56a08" stroke-width="1.500" stroke-linecap="round"/></svg>';
+export const montant=n=>`${PIECE}<b>${n.toLocaleString('fr')}</b>`;
+export function installerBoutique(){
+  Q('#bqong button').forEach(b=>b.onclick=()=>{rayon=b.dataset.o;choix=rayon==='armes'?offre():rayon==='perso'?PERSOS[0].cle:RAYON[0].cle;sur=false;X.clic();peindreBoutique()});
+  $('bqachat').onclick=()=>{const p=peau(choix)||objet(choix);if(!p)return;if(p.cle&&acquis(p,C.prog)){porter(p);X.equipe();peindreBoutique();return}if(!p.cle&&gagnee(choix,C.prog)){const q=portees();q[ici]=choix;opt.peaux=q;garder();X.equipe();peindreBoutique();return}
+    if(!sur){sur=true;X.clic();peindreBoutique();return}sur=false;const r=acheter(choix);if(r==='ok'){X.achete(choix)}peindreBoutique()};
+  for(const [b,d] of [['bqav',-1],['bqap',1]])$(b).onclick=()=>{ici=ARMES[(ARMES.indexOf(ici)+d+ARMES.length)%ARMES.length];X.clic();peindreBoutique()}}
+export function ouvrirBoutique(){choix=rayon==='armes'?offre():rayon==='perso'?PERSOS[0].cle:RAYON[0].cle;sur=false;allumer('bqvue');peindreBoutique()}
+export function peindreBoutique(){const ct=rayon!=='armes';Q('#bqong button').forEach(b=>b.setAttribute('aria-selected',b.dataset.o===rayon));$('bqvue').hidden=$('bqchoix').hidden=ct;$('bqcarte').hidden=!ct;$('bqgrille').classList.toggle('cartes',rayon==='cartes');$('bqgrille').classList.toggle('perso',rayon==='perso');if(ct){$('bqsolde').innerHTML=montant(solde());rayon==='perso'?peindrePerso():peindreRayon();return}const P=C.prog,S=solde(),o=offre(),s=peau(choix),ok=gagnee(choix,P),c=cout(s),eq=portees()[ici]===choix;vu=choix;if(R&&(!obj||pose!==ici+vu)){pose=ici+vu;poser()}
+  $('bqsolde').innerHTML=montant(S);$('bqarme').textContent=NOMS[ici];
+  $('bqnom').innerHTML=`<small style="color:${CRAR[s.r]}">${RARETES[s.r]}</small><b>${s.nom}</b>`;
+  $('bqgrille').innerHTML=[...VITRINE].sort((a,b)=>(b.id===o)-(a.id===o)).map(p=>{const a=gagnee(p.id,P),k=cout(p);return`<button data-p="${p.id}" class="${p.id===o?'jour':''} ${a?'mien':''}" aria-pressed="${p.id===choix}" style="--c:${CRAR[p.r]};--m:url(${vignette(p.id)})"><span class="mo_"></span>${p.id===o&&!a?'<i>Offre du jour</i>':''}<b>${p.nom}</b><em>${a?'À toi':`${p.id===o?`<s>${p.prix}</s>`:''}${montant(k)}`}</em></button>`}).join('');
+  Q('#bqgrille button').forEach((b,i)=>b.onclick=()=>{choix=b.dataset.p;sur=false;X.clic();peindreBoutique();$('bqgrille').children[i]?.focus({preventScroll:true})});
+  const b=$('bqachat');b.disabled=ok?eq:S<c;b.classList.toggle('sur',sur);b.innerHTML=ok?eq?`Équipé : ${NOMS[ici]}`:`Mettre sur : ${NOMS[ici]}`:S<c?`Il te manque ${montant(c-S)}`:sur?`Confirmer l’achat ${montant(c)}`:`Acheter ${montant(c)}`;
+  $('bqaide').textContent=ok?'Tu peux aussi le mettre sur tes autres armes dans le Casier.':'Un camouflage acheté va sur toutes tes armes. On gagne des ryō en jouant, surtout en ligne, et la première victoire du jour en donne 100 de plus.'}
