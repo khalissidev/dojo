@@ -2,9 +2,9 @@ const DL='https://github.com/khalissidev/dojo/releases/latest/download/',$=(s,r=
 // ---------- système du visiteur ----------
 const ua=navigator.userAgent,mobile=/Android|iPhone|iPad|Mobile/i.test(ua)||/Mac/.test(ua)&&navigator.maxTouchPoints>1,sys=mobile?'':/Win/.test(ua)?'win':/Mac/.test(ua)?'mac':'',calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
 Q('[data-f]').forEach(a=>a.href=DL+a.dataset.f);
-const guide=s=>{Q('.sys button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===s));Q('.guide').forEach(g=>g.hidden=g.dataset.g!==s)};Q('.sys button').forEach(b=>b.onclick=()=>guide(b.dataset.s));guide(sys||'win');
+const guide=s=>{Q('.sys button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===s));Q('.guide').forEach(g=>g.hidden=g.dataset.g!==s)};Q('.sys button').forEach(b=>b.onclick=()=>guide(b.dataset.s));guide(mobile?'tel':sys||'win');
 if(sys==='win'){$('[data-sys]').textContent='Pour Windows 10 et 11';Q('[data-dl]').forEach(a=>a.addEventListener('click',()=>{const l=document.createElement('a');l.href=DL+'Dojo-Setup.exe';l.click()}))}else if(sys==='mac')$('[data-sys]').textContent='Pour Mac';
-if(mobile){$('#mobile').hidden=false;$('#copier').onclick=async e=>{try{await navigator.clipboard.writeText(location.origin+location.pathname);e.target.textContent='Lien copié'}catch(x){e.target.textContent=location.host}}}
+if(mobile)Q('[data-dl]').forEach(a=>{a.href='app/';if(a.classList.contains('go')){a.firstElementChild.textContent='Ouvrir Dojo';$('[data-sys]').textContent='Rien à télécharger'}else a.textContent='Ouvrir'});
 // ---------- déjà connecté sur la page du compte ? ----------
 try{const m=JSON.parse(localStorage.getItem('dojo-moi'));if(m?.pseudo){const a=$('#moi');a.textContent=m.pseudo;if(/^[a-z]{2,20}$/.test(m.avatar||'')){const i=new Image(34,34);i.src=`av/${m.avatar}.webp`;i.alt='';a.prepend(i)}}}catch(e){}
 // ---------- le bouton qui se met à jour ----------

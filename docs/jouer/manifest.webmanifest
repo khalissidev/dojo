@@ -1,0 +1,38 @@
+{
+ "name": "Jutsu Zen",
+ "short_name": "Jutsu Zen",
+ "description": "Jeu de combat anime en ligne, sur PC, iPhone et Android.",
+ "lang": "fr",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "landscape",
+ "background_color": "#0b0a10",
+ "theme_color": "#0b0a10",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "icone-app-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icone-app-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icone-app-masque.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+// garde le jeu dans l'appareil, et prend les nouvelles versions tout seul
+if('serviceWorker'in navigator){const avait=!!navigator.serviceWorker.controller,t0=performance.now();navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),6e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
+let prete=false;const calme=()=>['','depart','menu'].includes(document.body.dataset.e||'');navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!avait||prete)return;prete=true;const f=()=>{if(calme())location.reload();else setTimeout(f,3000)};f()});try{navigator.storage?.persist?.()}catch(e){}}
