@@ -3,11 +3,12 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {temps} from './lieux.js';
+import {forgee,forger} from './forge.js';
 const FICHIERS={shinigami:()=>import('./arme-shinigami.js'),kraken:()=>import('./arme-kraken.js'),kocho:()=>import('./arme-kocho.js'),ibara:()=>import('./arme-ibara.js'),toki:()=>import('./arme-toki.js'),nokogiri:()=>import('./arme-nokogiri.js'),kage:()=>import('./arme-kage.js'),neon:()=>import('./arme-neon.js'),arctique:()=>import('./arme-arctique.js'),obsidienne:()=>import('./arme-obsidienne.js'),or:()=>import('./arme-or.js'),sakura:()=>import('./arme-sakura.js'),kitsune:()=>import('./arme-kitsune.js'),galaxie:()=>import('./arme-galaxie.js'),vagues:()=>import('./arme-vagues.js'),neant:()=>import('./arme-neant.js'),magma:()=>import('./arme-magma.js'),oni:()=>import('./arme-oni.js'),dragon:()=>import('./arme-dragon.js'),prisme:()=>import('./arme-prisme.js'),tigre:()=>import('./arme-tigre.js')},POSE={shinigami:[1.3,0.3,3.1416],kraken:[1.25,0.05,0],kocho:[1.2,0.11,0],ibara:[1.2,0.11,0],toki:[1.3,0.11,0],nokogiri:[1.05,0.11,0],kage:[1.08,0.11,0],neon:[1.2,0.11,0],arctique:[1.05,0.05,0],obsidienne:[1.28,0.11,0],or:[1.28,0.11,0],sakura:[1.28,0.11,0],kitsune:[1.2,0.11,0],galaxie:[1.25,0.1,3.1416],vagues:[1.12,0.05,0],neant:[1.15,0.11,0],magma:[1.05,0.11,0],oni:[1.18,0.11,0],dragon:[1.2,0.11,0],prisme:[1.2,0.11,0],tigre:[1.4,0.05,0]},M={},enCours={};
 const rampe=new T.DataTexture(new Uint8Array([120,190,255]),3,1,T.RedFormat);rampe.minFilter=rampe.magFilter=T.NearestFilter;rampe.needsUpdate=true;
-export const speciale=id=>!!FICHIERS[id];
-export const modeleCharge=id=>!!M[id];
-export const chargerModele=id=>M[id]?Promise.resolve(M[id]):enCours[id]||(enCours[id]=FICHIERS[id]().then(async m=>{const g=await new GLTFLoader().parseAsync(await new Response(new Blob([Uint8Array.from(atob(m.default),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer(),'');g.scene.getObjectByName('saya')?.removeFromParent(); // le fourreau ne suit pas la main
+export const speciale=id=>!!FICHIERS[id]||forgee(id);
+export const modeleCharge=id=>!!M[id]||forgee(id);
+export const chargerModele=id=>forgee(id)?Promise.resolve():M[id]?Promise.resolve(M[id]):enCours[id]||(enCours[id]=FICHIERS[id]().then(async m=>{const g=await new GLTFLoader().parseAsync(await new Response(new Blob([Uint8Array.from(atob(m.default),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer(),'');g.scene.getObjectByName('saya')?.removeFromParent(); // le fourreau ne suit pas la main
   g.scene.traverse(o=>{if(!o.isMesh)return;const a=o.material,fx=o.name.startsWith('fx_')||a.isMeshBasicMaterial;if(a.userData.fait){o.material=a.userData.fait;return}
     if(!fx)o.material=new T.MeshToonMaterial({map:a.map,gradientMap:rampe,emissive:'#ffffff',emissiveMap:a.emissiveMap,emissiveIntensity:1.1});else{a.depthWrite=false;a.toneMapped=true;if(a.userData.blend==='add')a.blending=T.AdditiveBlending}
     const n=o.material;n.userData={...a.userData};if(n.userData.scroll)for(const t of [n.map,n.emissiveMap])if(t)t.wrapS=t.wrapT=T.RepeatWrapping;a.userData.fait=n});
@@ -22,4 +23,4 @@ function monter(G,id){const m=M[id],o=m.scene.clone();for(const q of m.groupes){
     e.onBeforeRender=(R,S,cam)=>{const t=temps.value;if(e===tete&&mx&&t!==vu){vu=t;mx.setTime(t%m.clip.duration)}if(D.scroll)for(const x of [e.material.map,e.material.emissiveMap])if(x)x.offset.set(-D.scroll[0]*t%1,-D.scroll[1]*t%1);
       if(D.billboard){e.matrixWorld.decompose(p,q,s);cam.getWorldQuaternion(r);e.matrixWorld.compose(p,r,s)}}});G.add(o)}
 // l'arme d'origine reste en main le temps que l'autre arrive
-export function habiller(G,id){const f=()=>{G.clear();monter(G,id)};if(M[id])f();else chargerModele(id).then(f).catch(()=>{});return G}
+export function habiller(G,id){if(forgee(id))return forger(G,id);const f=()=>{G.clear();monter(G,id)};if(M[id])f();else chargerModele(id).then(f).catch(()=>{});return G}

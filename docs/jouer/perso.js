@@ -121,6 +121,8 @@ export class Pantin{
   fondre(k){for(const p of this.pistes){const c=p===this.cour?1:0;p.w+=(c-p.w)*k;if(Math.abs(c-p.w)<.01)p.w=c}this.pistes=this.pistes.filter(p=>p.w>0||p===this.cour)}
   net(){this.pistes=[this.cour];this.cour.w=1}
   // secousse reçue : dir = sens horizontal du choc (écran), f = force 0..1, haut = touché à la tête
+  // élan donné par le combattant lui-même : le buste s'arme puis se détend, les bras et le bassin suivent
+  elan(v,w,b=0){const c=this.choc;c.torse.w+=w;c.bassin.w-=w*.55;c.torse.v+=v;c.bras.v+=v*1.3+b;c.tete.w-=w*.5}
   frapper(dx,dy,f,haut){const c=this.choc;c.torse.v+=dx*-9*f;c.tete.v+=dx*-(haut?26:12)*f;c.bras.v+=dx*-20*f;c.bassin.v+=dx*7*f;c.torse.w+=(Math.random()-.5)*9*f;c.tete.w+=(Math.random()-.5)*16*f}
   pose(dt){const Q=this.Q;Q.fill(0);let W=0;
     for(const p of this.pistes){if(!p.f)p.t+=dt*p.v;const [o,n]=CL[p.n],D=(n-1)/IPS;let t=p.b&&!p.f?((p.t%D)+D)%D:Math.max(0,Math.min(p.t,D-.001));const x=t*IPS,i=Math.min(n-2,x|0),u=x-i,a=o+i*PAS,b=a+PAS,w=p.w;if(w<=0)continue;
@@ -140,7 +142,7 @@ export class Pantin{
     // ressorts des chocs, axe perpendiculaire à l'écran ramené dans le repère du corps
     const kd=Math.min(dt||0,.05);for(const n in C){const c=C[n],K=n==='bras'?90:n==='tete'?170:130,F=n==='bras'?7:9;c.v+=(-K*c.a-F*c.v)*kd;c.a=clamp(c.a+c.v*kd,-1.25,1.25);c.w+=(-K*c.b-F*c.w)*kd;c.b=clamp(c.b+c.w*kd,-.9,.9)}
     this.o.getWorldQuaternion(q2);const ax=v3.set(0,0,1).applyQuaternion(q2.invert()),ay=v4.set(0,1,0);const cq={};for(const n in C)cq[n]=Math.abs(C[n].a)+Math.abs(C[n].b)>.002?new T.Quaternion().setFromAxisAngle(ax,C[n].a).multiply(q1.setFromAxisAngle(ay,C[n].b)):null;
-    for(let i=0;i<NO;i++){const t=OS[i],k=3+i*4;q1.set(Q[k],Q[k+1],Q[k+2],Q[k+3]).normalize();dem(q1);const e=i===0?cq.bassin:i<4?cq.torse:i<6?cq.tete:i<14&&(i-6)%4?cq.bras:i<14?cq.torse:null;if(e)q1.premultiply(e);W[t]=q1.clone().multiply(this.repos[t])}
+    for(let i=0;i<NO;i++){const t=OS[i],k=3+i*4;q1.set(Q[k],Q[k+1],Q[k+2],Q[k+3]).normalize();dem(q1);if(this.vise&&(i===4||i===5)&&(this.vise.y||this.vise.x))q1.premultiply(qR.setFromEuler(_e.set(this.vise.x*.5,this.vise.y*.5,0,'YXZ')));const e=i===0?cq.bassin:i<4?cq.torse:i<6?cq.tete:i<14&&(i-6)%4?cq.bras:i<14?cq.torse:null;if(e)q1.premultiply(e);W[t]=q1.clone().multiply(this.repos[t])}
     const loc=t=>{const n=O[t];if(!n)return;let p=n.parent;const ch=[];while(p&&p!==this.o){if(W[p.name]){ch.push(W[p.name]);break}ch.push(p.quaternion);p=p.parent}const q=q2.identity();for(let i=ch.length-1;i>=0;i--)q.multiply(ch[i]);n.quaternion.copy(q.clone().invert().multiply(W[t]))};
     for(const t of OS)loc(t);
     const H=O.J_Bip_C_Hips;H.position.set(this.hanche.x-Q[0]*this.jambe,this.hanche.y+Q[1]*this.jambe,this.hanche.z-(this.surplace===false?0:Q[2]*this.jambe*.35));
@@ -187,7 +189,7 @@ export class Pantin{
   detruire(){this.liberer();for(const m of this.mats)m.dispose();this.g.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()})}
   liberer(){this.cape?.mesh.removeFromParent();this.g.removeFromParent()}
 }
-const _q3=new T.Quaternion(),_e=new T.Euler(),qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion(),ax1=new T.Vector3(1,0,0),da=new T.Vector3(),db=new T.Vector3(),p1=new T.Vector3(),p2=new T.Vector3(),p3=new T.Vector3();
+const qR=new T.Quaternion(),_q3=new T.Quaternion(),_e=new T.Euler(),qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion(),ax1=new T.Vector3(1,0,0),da=new T.Vector3(),db=new T.Vector3(),p1=new T.Vector3(),p2=new T.Vector3(),p3=new T.Vector3();
 // Cape simulée : grille de points reliés, accrochée aux épaules
 class Cape{
   constructor(p,[c1,c2,l,h,type],rim){this.p=p;this.X=type?4:8;this.Y=9;this.l=l;this.h=h;this.ty=type;const g=new T.PlaneGeometry(1,1,this.X-1,this.Y-1);const C=[],a=new T.Color(c1),b=new T.Color(c2),or=new T.Color(type?c1:'#ffc94d'),q=new T.Color();

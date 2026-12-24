@@ -46,7 +46,7 @@ f();addEventListener('resize',f);addEventListener('orientationchange',function()
     <button class="tu jouer" data-m="jouer" data-aide="Non classé, classé ou chaos, en 1 contre 1 ou en 2 contre 2, seul ou avec ton groupe."><i lang="ja" aria-hidden="true">戦</i><b>Jouer</b></button>
     <button class="tu" data-m="solo" style="--c:#f0701a" data-aide="Un duel contre un robot. Règle sa force, ou laisse-le immobile pour essayer tous les combattants."><b>Entraînement</b><small>Contre un robot</small></button>
     <button class="tu" data-m="casier" style="--c:#1f9d5a" data-aide="Tes armes et leurs apparences : gagne de l'XP et réussis des missions pour en débloquer."><b>Casier</b><small id="csniveau"></small></button>
-    <button class="tu" data-m="boutique" style="--c:#d8a010" data-aide="Un combattant de Noël, des armes d’exception et des bannières, avec les ryō que tu gagnes en combat."><b>Boutique</b><small>Une offre par jour</small></button>
+    <button class="tu" data-m="boutique" style="--c:#d8a010" data-aide="Chaque jour, une nouvelle arme et sa bannière. Elles restent sept jours, puis disparaissent pour longtemps."><b>Boutique</b><em id="bqneuf" hidden>Nouveau</em><small>Une arme et une bannière par jour</small></button>
     <button class="tu" data-m="carriere" style="--c:#8b5cf6" data-aide="Ton niveau, tes totaux et le bilan complet de tes cinq derniers combats."><b>Carrière</b><small>Tes 5 derniers combats</small></button>
     <button class="tu" data-m="defis" style="--c:#c98a10" data-aide="Trois défis par jour, trois par semaine, des exploits, et les combattants à débloquer."><b>Défis</b><em id="dfnb" hidden></em><small id="dfpetit"></small></button>
     <button class="tu" data-m="rangs" style="--c:#0f86c9" data-aide="Tous les joueurs, classés par points gagnés en Classé et en Non classé."><b>Classement</b><small>Rangs et points</small></button>
@@ -101,7 +101,7 @@ f();addEventListener('resize',f);addEventListener('orientationchange',function()
 
 <section id="boutique" class="ec" hidden>
   <div class="fond"></div><div class="scn" aria-hidden="true"><div id="bqfond"></div><div id="bqheros"></div></div>
-  <header class="tete"><button class="ret" id="retboutique">Retour</button><h2>Boutique</h2><div id="bqong" role="tablist"><button role="tab" data-o="armes">Armes</button><button role="tab" data-o="cartes">Bannières et titres</button><button role="tab" data-o="perso">Combattant</button></div><p id="bqsolde" aria-label="Tes ryō"></p></header>
+  <header class="tete"><button class="ret" id="retboutique">Retour</button><h2>Boutique</h2><div id="bqong" role="tablist"><button role="tab" data-o="jour">Du jour</button><button role="tab" data-o="armes">Armes</button><button role="tab" data-o="cartes">Bannières et titres</button><button role="tab" data-o="perso">Combattant</button></div><p id="bqsolde" aria-label="Tes ryō"></p></header>
   <div class="bq"><div class="bqg"><div id="bqnom" role="status"></div><canvas id="bqvue" aria-label="Aperçu sur ton arme"></canvas><div id="bqcarte" hidden></div><div class="bqchoix" id="bqchoix"><button id="bqav" aria-label="Arme précédente"></button><b id="bqarme"></b><button id="bqap" aria-label="Arme suivante"></button></div></div>
     <div class="bqd"><div id="bqgrille"></div><button id="bqachat" class="bt fort"></button><p id="bqaide"></p></div></div>
 </section>

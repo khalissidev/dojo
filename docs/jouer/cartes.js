@@ -1,5 +1,6 @@
 // La bannière et le titre d'un joueur : ce que les autres voient de lui dans une salle. On les gagne en jouant ou à la boutique.
 import {niveau} from './peaux.js';
+import {BANS} from './sorties.js';
 import {opt} from './touches.js';
 const V=t=>p=>p.v[t]||0,L=l=>p=>p.lieux[l]||0;
 export const BANNIERES=[
@@ -7,7 +8,9 @@ export const BANNIERES=[
   {id:'aube',nom:'Mer du soir',r:0,niv:4},{id:'encre',nom:'Bambou noir',r:1,niv:10},{id:'grues',nom:'Grues dorées',r:2,niv:18},
   {id:'torii',nom:'Hanagumo',r:1,t:'Gagne 5 combats à Hanagumo',n:5,f:L('japon')},{id:'rivage',nom:'Aonami',r:1,t:'Gagne 5 combats à Aonami',n:5,f:L('australie')},{id:'tsuki',nom:'Tsukikage',r:1,t:'Gagne 5 combats à Tsukikage',n:5,f:L('france')},
   {id:'kurogane',nom:'Kurogane',r:1,t:'Gagne 5 combats à Kurogane',n:5,f:L('usa')},{id:'chateau',nom:'Tenrō',r:1,t:'Gagne 5 combats à Tenrō',n:5,f:L('citadelle')},{id:'aurore',nom:'Shirogane',r:1,t:'Gagne 5 combats à Shirogane',n:5,f:L('neige')},
-  {id:'hokusai',nom:'La vague',r:1,prix:600},{id:'masque',nom:'Visage d’oni',r:2,prix:900},{id:'renard',nom:'Esprit renard',r:2,prix:1200},{id:'glace',nom:'Dragon de glace',r:3,prix:1800}];
+  {id:'hokusai',nom:'La vague',r:1,prix:600},{id:'masque',nom:'Visage d’oni',r:2,prix:900},{id:'renard',nom:'Esprit renard',r:2,prix:1200},{id:'glace',nom:'Dragon de glace',r:3,prix:1800},
+  // une bannière par jour, assortie à l'arme
+  ...BANS];
 export const TITRES=[
   {id:'nouveau',nom:'Nouveau venu',r:0},
   {id:'duel',nom:'Duelliste',r:0,t:'Gagne 10 combats',n:10,f:V('victoires')},{id:'acharne',nom:'Acharné',r:0,t:'Termine 60 combats',n:60,f:V('combats')},

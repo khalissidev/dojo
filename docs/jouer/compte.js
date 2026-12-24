@@ -2,6 +2,7 @@
 // Le mot de passe n'est jamais gardé : seulement une empreinte lente à calculer (PBKDF2) et son sel, pour vérifier la prochaine connexion.
 // Tout est gardé dans ce navigateur et, pour un visiteur connecté à Claude, dans son espace privé, que même le propriétaire du jeu ne peut pas lire :
 // le compte se retrouve donc sur un autre appareil avec le même compte Claude.
+import {enVente} from './sorties.js';
 import {aSauver} from './sauvegarde.js';
 import {propre,moi} from './social.js';
 import {BANNIERES,TITRES,objet,acquis} from './cartes.js';
@@ -23,7 +24,7 @@ const monNiveau=()=>niveau(C.prog.v.xp||0).n;
 const neuve=()=>({v:{},lieux:{},ouverts:[],achats:{},q:{},ex:{}});
 const NOMBRES=['combats','victoires','ejections','degats','jutsus','objets','arcade','parfait','vsolo','varcade','vligne','vdeux','xp','ryo','jour','pzmax','pts','kos','combos','parfaites','ulti','chaos','ligne','gvic','gdef','mig419'],LIEUX=['japon','australie','france','usa','citadelle','neige'];
 // relit une progression venue d'ailleurs sans jamais lui faire confiance
-export const lireProg=o=>{const p=neuve(),q=v=>Number.isFinite(v)?Math.max(0,Math.min(1e7,Math.round(v))):0;for(const k of NOMBRES)if(q(o?.v?.[k]))p.v[k]=q(o.v[k]);for(const k of LIEUX)if(q(o?.lieux?.[k]))p.lieux[k]=q(o.lieux[k]);p.ouverts=DEFIS.map(d=>d.id).filter(i=>Array.isArray(o?.ouverts)&&o.ouverts.includes(i));if(o?.achats&&typeof o.achats==='object')for(const k of Object.keys(o.achats).slice(0,60))if((peau(k)?.t||(peau(k)||objet(k))?.prix)&&q(o.achats[k]))p.achats[k]=q(o.achats[k]);
+export const lireProg=o=>{const p=neuve(),q=v=>Number.isFinite(v)?Math.max(0,Math.min(1e7,Math.round(v))):0;for(const k of NOMBRES)if(q(o?.v?.[k]))p.v[k]=q(o.v[k]);for(const k of LIEUX)if(q(o?.lieux?.[k]))p.lieux[k]=q(o.lieux[k]);p.ouverts=DEFIS.map(d=>d.id).filter(i=>Array.isArray(o?.ouverts)&&o.ouverts.includes(i));if(o?.achats&&typeof o.achats==='object')for(const k of Object.keys(o.achats).slice(0,400))if((peau(k)?.t||(peau(k)||objet(k))?.prix)&&q(o.achats[k]))p.achats[k]=q(o.achats[k]);
   for(const z of ['j','s']){const a=o?.q?.[z];if(a&&Number.isInteger(a.n)){const b={};for(const k of NOMBRES)if(q(a.b?.[k]))b[k]=q(a.b[k]);p.q[z]={n:a.n,b,r:(Array.isArray(a.r)?a.r:[]).filter(x=>typeof x==='string'&&x.length<16).slice(0,8)}}}if(o?.ex&&typeof o.ex==='object')for(const k of Object.keys(o.ex).slice(0,20))if(/^[a-z]{2,12}$/.test(k))p.ex[k]=Math.min(4,q(o.ex[k]));return p};
 export const unir=(a,b)=>{const p=lireProg(a),q=lireProg(b);for(const k of NOMBRES)p.v[k]=Math.max(p.v[k]||0,q.v[k]||0);for(const k of LIEUX)p.lieux[k]=Math.max(p.lieux[k]||0,q.lieux[k]||0);p.ouverts=[...new Set([...p.ouverts,...q.ouverts])];for(const k in q.achats)p.achats[k]=Math.max(p.achats[k]||0,q.achats[k]);for(const z of ['j','s']){const a=p.q[z],b=q.q[z];if(b&&(!a||b.n>a.n))p.q[z]=b;else if(a&&b&&a.n===b.n)a.r=[...new Set([...a.r,...b.r])]}for(const k in q.ex)p.ex[k]=Math.max(p.ex[k]||0,q.ex[k]);return p};
 const lire=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},ecrire=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
@@ -69,12 +70,13 @@ function verifier(){const N=[];C.prog.v.pzmax=Math.max(C.prog.v.pzmax||0,moi.pz|
 // ---------- ryō : gagnés en combat, dépensés à la boutique ----------
 // On garde le total gagné et la liste des achats avec leur prix : deux appareils se rejoignent sans rien perdre.
 export const solde=()=>Math.max(0,(C.prog.v.ryo||0)-Object.values(C.prog.achats).reduce((s,p)=>s+p,0));
-export function acheter(id){const p=peau(id)||objet(id);if(!p?.prix||C.prog.achats[id])return'deja';const c=cout(p);if(solde()<c)return'manque';C.prog.achats[id]=c;garder();prevenir();return'ok'}
+export const surVente=id=>{const p=peau(id)||objet(id);return!p?.sortie||enVente(jour()).some(s=>s.sortie===p.sortie)};
+export function acheter(id){const p=peau(id)||objet(id);if(!surVente(id))return'finie';if(!p?.prix||C.prog.achats[id])return'deja';const c=cout(p);if(solde()<c)return'manque';C.prog.achats[id]=c;garder();prevenir();return'ok'}
 export const crediter=(ryo,xp)=>{const v=C.prog.v;v.ryo=(v.ryo||0)+ryo;v.xp=(v.xp||0)+xp;const N=verifier();garder();prevenir();return N};export const noterProg=()=>garder();
 // fin d'un combat qui compte (contre l'ordinateur ou en ligne) : renvoie les combattants tout juste débloqués
 export function compter({gagne,lieu,ejections,degats,jutsus,objets,parfait,mode,deux,combos=0,parfaites=0,ulti=0,genre='',pts=0}){C.quetes?.();const p=C.prog,v=p.v,a=(k,n)=>{if(n>0)v[k]=(v[k]||0)+Math.round(n)},avant=PEAUX.filter(q=>q.id&&!gagnee(q.id,p)),avE=EMOTES.filter(q=>!gagneE(q.id,p)),avC=[...BANNIERES,...TITRES].filter(q=>!acquis(q,p)),xp=Math.round(30+(gagne?50:0)+8*ejections+degats/10+(mode==='ligne'?20:0)),x0=v.xp||0;
   // ryō : participer, gagner, éliminer ; en ligne davantage, et une prime à la première victoire du jour
-  const prime=gagne&&(v.jour||0)<jour()?100:0,ryo=20+(gagne?30:0)+5*Math.min(12,ejections)+(mode==='ligne'?20:0)+prime;if(prime)v.jour=jour();a('ryo',ryo);
+  const prime=gagne&&(v.jour||0)<jour()?65:0,ryo=Math.round((20+(gagne?30:0)+5*Math.min(12,ejections)+(mode==='ligne'?20:0))/1.5)+prime;if(prime)v.jour=jour();a('ryo',ryo);
   a('combos',combos);a('parfaites',parfaites);a('ulti',ulti);a('pts',pts);if(pts){a('kos',ejections);if(!/^classe|^deuxc/.test(genre))a(gagne?'gvic':'gdef',1)}if(/chaos/.test(genre))a('chaos',1);if(genre)a('ligne',1);a('combats',1);a('xp',xp);a('ejections',ejections);a('degats',degats);a('jutsus',jutsus);a('objets',objets);if(gagne){a('victoires',1);a(mode==='ligne'?'vligne':'vsolo',1);if(deux)a('vdeux',1);p.lieux[lieu]=(p.lieux[lieu]||0)+1;if(parfait)a('parfait',1)}
   const N=[...verifier(),...avant.filter(q=>gagnee(q.id,p)).map(q=>'peau:'+q.id),...avE.filter(q=>gagneE(q.id,p)).map(q=>'emote:'+q.id),...avC.filter(q=>acquis(q,p)).map(q=>q.cle)];garder();prevenir();return{N,xp,x0,ryo,prime}}
 
