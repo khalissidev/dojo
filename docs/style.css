@@ -25,3 +25,7 @@ footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 @media(max-width:900px){.corps{grid-template-columns:1fr;padding:6px 20px 34px}.carte{padding:80px 20px 24px}.carte .rond{width:84px;height:84px;font-size:44px}.boite{padding:30px 22px 26px}.compte main{padding-top:104px}}
 .liens button{padding:0}
 @media(max-width:560px){#haut{gap:14px}#haut .moi{margin-left:auto;font-size:19px}#haut .bt{margin-left:0;font-size:19px;padding:11px 18px 12px 14px}.sys{gap:4px}.sys button{flex:1 1 auto;font-size:21px;padding:14px 10px 16px}}
+
+/* sur téléphone */
+.go.tel,#installer [data-g=tel] .go{background:var(--or)!important;color:#17121f}.go.tel:hover,.go.tel:focus-visible{background:#ffd668!important}.tete .go{display:flex;width:100%}.tete .go+.go{margin-top:10px}.qr{display:flex;align-items:center;gap:16px;margin-top:16px;text-decoration:none;font-weight:700;font-size:20px;line-height:1.25}.qr img{width:104px;height:104px;flex:none;background:#fff}.qr span{max-width:11em}.mob .qr{display:none}.mob .tete .go.tel{order:-1;margin:0 0 10px}.mob .tete>div{display:flex;flex-direction:column}.mob .tete>div>p{order:-2}
+.ou{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.ou .go{padding:15px 46px 17px 22px;background:#ffffff1f}.ou .go b{font-size:23px}.ou .go:hover{padding-right:54px;background:#ffffff33}
