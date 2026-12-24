@@ -33,7 +33,7 @@ export const ennemis=i=>F.filter(q=>(q.i&1)!==(i&1));
 function adv(f,x=f.x,y=f.y){if(F.length===2)return F[1-f.i];let m=null,d=1e12;for(const q of F){if((q.i&1)===(f.i&1))continue;const v=(q.dead>0?1e9:0)+(q.lives<=0?1e10:0)+(q.x-x)**2+(q.y-y)**2;if(v<d){d=v;m=q}}return m}
 const hz=()=>E.mode==='ligne'?alea():Math.random(); // hasard du robot : le même partout quand la partie est en ligne
 function fighter(i,c,vies){const x=[460,820,360,920][i];return{i,c,x,y:MAIN.y,px:x,py:MAIN.y,vx:0,vy:0,dir:i&1?-1:1,dmg:0,lives:vies,arm:'poings',ground:true,thin:false,jumps:2,walls:3,wall:0,
-  stun:0,feu:0,puant:0,froid:0,calme:0,ev:0,evU:false,evCd:0,echo:0,bord:0,bordCd:0,course:false,derape:0,lourd:0,plonge:false,bloc:0,blocT:'',sec:null,tapT:0,tapK:'',dodge:0,cdD:0,cdG:0,inv:0,dead:0,drop:0,atk:null,hook:null,sp:null,en:0,prev:{},mem:{},spin:0,ai:{t:0,I:{}},lances:0,inflige:0,coups:0,feinte:0,calmeM:0,chutes:0,morts:0,ko:0,max:0,serie:0,serieT:0,meilleure:0,ultimes:0,tueur:-1,cb:0,cbT:0,parf:0,combos:0,parfs:0,ultis:0}}
+  stun:0,feu:0,puant:0,froid:0,calme:0,ev:0,evU:false,evCd:0,echo:0,bord:0,bordCd:0,course:false,derape:0,lourd:0,plonge:false,bloc:0,blocT:'',sec:null,tapT:0,tapK:'',dodge:0,cdD:0,cdG:0,inv:0,dead:0,drop:0,atk:null,hook:null,sp:null,en:0,prev:{},mem:{},spin:0,ai:{t:0,I:{}},lances:0,inflige:0,coups:0,feinte:0,calmeM:0,chutes:0,morts:0,ko:0,max:0,serie:0,serieT:0,meilleure:0,ultimes:0,tueur:-1,cb:0,cbT:0,enc:0,encT:0,cdR:0,parf:0,combos:0,parfs:0,ultis:0}}
 let LIM=1e9; // hauteur de l'eau, en pixels
 export function start(mode,choix,intro=100,arene=0,graine=Math.random()*2**31|0){E.g=graine;E.cmd=choix.map(()=>0);E.att=choix.map(()=>0);montres.clear();relu=false;image=0;const eau=ARENES[arene].decor.eau;LIM=eau===undefined?1e9:500-eau*30;
   THIN=ARENES[arene].fines.map(p=>({...p,b0:p.x0,b1:p.x1,dx:0}));RINGS=ARENES[arene].anneaux;
@@ -56,6 +56,8 @@ export function hit(f,d,k,g,dx,dy,by){
   if(d>0){if(C1==='ninja'&&o.feinte>0){d*=1.3;o.feinte=0;crit=true}if(C1==='demon'&&PV-o.dmg<40)d*=1.18;if(C1==='assassin'&&++o.coups%4===0){d*=1.6;crit=true}} // règles de classe
   if(o.parf>0&&d>0&&!crit){d*=1.25;o.parf=0;crit=true}
   if(o.sp&&!o.sp.q&&(!E.par||E.par==='jutsu')||E.par==='etoile'){d*=ULTIME[n]}
+  // plus on s'acharne sur quelqu'un sans le laisser souffler, moins ça fait mal et moins ça le bloque. Un ultime garde toute sa force.
+  const total=o.sp&&!o.sp.q||E.par==='etoile';f.enc=f.stun>0||f.encT>0?f.enc+1:1;f.encT=12;const use=total?0:Math.max(0,f.enc-2);d*=Math.max(.45,1-.14*use);
   d*=DOSE;if(!E.par&&o.atk?.w.vol)o.dmg=Math.max(0,o.dmg-d*o.atk.w.vol); // la faux boit la vie
   if(n==='nox'&&d>0)o.dmg=Math.max(0,o.dmg-d*(o.ev>0?.45:.15));if(n==='yuki'&&d>0)f.froid=o.ev>0?150:70;f.calme=0;
   if(folie()===6&&d>0)o.dmg=Math.max(0,o.dmg-d*.35);
@@ -64,8 +66,8 @@ export function hit(f,d,k,g,dx,dy,by){
   o.serie=f.stun>0||o.serieT>0?o.serie+1:1;o.serieT=26;o.meilleure=Math.max(o.meilleure,o.serie);
   const kb=(folie()===4?1.55:1.1)*(k+g*f.dmg)/CHARS[f.c].weight*(moi==='aldric'?f.ev>0?.6:.86:1);
   // samouraï : la garde du coup puissant encaisse un coup léger sans s'arrêter
-  if(C2==='samourai'&&f.atk?.heavy&&!f.atk.w.bow&&f.atk.t<f.atk.w.s&&kb<9&&f.dmg<PV){arreter(4,f,o);fx('coup',f.x,f.y-42,{p:kb*.6,i:by,dx,dy,c:f.i,arm:E.par||o.arm,d,garde:1});frapper(o,f,kb,d);return true}
-  f.tueur=by;f.vx=dx*kb;f.vy=dy*kb;f.stun=Math.min(48,8+kb*1.15);f.atk=null;f.hook=null;f.sp=null;f.bloc=0;f.ground=false;f.spin=0;
+  if((C2==='samourai'||f.atk?.w.dur)&&f.atk?.heavy&&!f.atk.w.bow&&f.atk.t<f.atk.w.s&&kb<9&&f.dmg<PV&&!total){arreter(4,f,o);fx('coup',f.x,f.y-42,{p:kb*.6,i:by,dx,dy,c:f.i,arm:E.par||o.arm,d,garde:1});frapper(o,f,kb,d);return true}
+  f.tueur=by;f.vx=dx*kb;f.vy=dy*kb;f.stun=Math.min(44,7+kb*1.1)*Math.max(.55,1-.1*use);f.atk=null;f.hook=null;f.sp=null;f.bloc=0;f.ground=false;f.spin=0;
   arreter(Math.min(14,3.4+kb*.42),f,o);
   f.bord=0;f.course=false;
   const haut=e_haut(o,f);fx('coup',f.x,f.y-42,{p:kb,i:by,dx,dy,c:f.i,arm:E.par||o.arm,d,haut,crit,ult:o.sp&&!o.sp.q&&(!E.par||E.par==='etoile')||E.par==='etoile'?n:''});frapper(o,f,kb,d);if(f.dmg>=PV&&f.lives===1&&E.mode!=='entr'&&E.mode!=='demo')E.ralenti=46;
@@ -105,6 +107,7 @@ function brain(f){
     }
     return I;
   }
+  if(f.stun>0&&f.cdR<=0&&f.enc>=2&&hz()<[.03,.10,.24,.42][lv]){I.o=true;A.t=3;return I}
   if(e.dead>0){go(640);return I}
   const dx=e.x-f.x,dy=e.y-f.y,ad=Math.abs(dx),vers=()=>I[dx>0?'r':'l']=true;
   if(eveilPret(f)&&!f.stun&&!f.sp&&E.mode!=='entr'&&hz()<[.02,.06,.12,.2][lv]){I.d=I.x=true;return I}
@@ -182,7 +185,7 @@ function stepHook(f){
     h.x+=(f.x-h.x)*.35;h.y+=(f.y-44-h.y)*.35;if(h.t>22)f.hook=null;
   }else if(h.s==='foe'){h.x=e.x;h.y=e.y-38;if(h.t>12)f.hook=null}
 }
-const TENUE=34; // images pour bander l'arc à fond
+const TENUE=25; // images pour bander l'arc à fond
 // ---------- Toucher ----------
 // La zone de frappe suit tout le trajet de l'arme, du corps jusqu'à la pointe : aucun trou quand on est collés.
 const HX=21, ELAN=[46,64]; // demi-largeur touchable ; distance que l'élan peut combler (coup rapide, coup puissant)
@@ -218,11 +221,14 @@ function finir(f,A){if(A.w.bow||A.m.y||A.el2||f.cbT<=0||!f.cb)return;const q=A.h
   A.fin=q;A.w={...w,d:w.d*F_.d,k:w.k*F_.k,g:w.g*F_.g,reach:w.reach+14,rad:w.rad+8,s:q==='final'?w.s+2:Math.min(w.s,11),r:Math.round(w.r*(q==='final'?1.25:.85)),tire:0,accord:0};f.cb=0;f.cbT=0}
 function porter(f,A,e){ // le coup touche : renvoie vrai s'il fait mal
   const w=A.w,m=A.m,s=Math.sign(e.x-f.x)||f.dir,v=A.fin?[f.dir*FINS[A.fin].v[0],FINS[A.fin].v[1]]:m.y<0?[s*.2,-1]:m.y>0?(A.air?[s*.25,.8]:[s*.5,-.85]):[f.dir*.87,-.5];
-  if(!hit(e,w.d,w.k,w.g,v[0],v[1],f.i))return false;
+  // la pointe des armes longues : toucher de loin récompense
+  const bout=WEAPONS[f.arm].pointe&&!m.y&&Math.abs(e.x-f.x)>w.reach*.78;
+  if(!hit(e,w.d*(bout?1.3:1),w.k,w.g,v[0],v[1],f.i))return false;if(bout){fx('pointe',e.x,e.y-42,{i:f.i});son('pique',{x:e.x,v:.7,vit:1.25})}
   A.done=true;if(f.ev>0)coupEveil(f,e);
   if(A.fin){f.combos++;fx('fin',e.x,e.y-42,{q:A.fin,i:f.i,dir:f.dir});son(A.fin==='final'?'masse':'poingFort',{x:e.x,v:.7,vit:A.fin==='envol'?1.35:1});if(A.fin==='meteore'&&!f.ground)f.vy=-5;if(CHARS[f.c].id==='klaus')f.dmg=Math.max(0,f.dmg-4)}
   else if(!A.heavy&&!m.y&&!A.el2&&e.stun>0){ // un coup rapide garde l'adversaire à portée : la suite peut partir
-    f.cb=(f.cbT>0?f.cb:0)+1;f.cbT=34;e.vx=f.dir*1.5;e.vy=f.ground?-1.6:-3;e.stun=clamp(w.s+11,15,21);if(!f.ground)f.vy=Math.min(f.vy,-2.6)}
+    f.cb=(f.cbT>0?f.cb:0)+1;f.cbT=34;e.vx=f.dir*1.5;e.vy=f.ground?-1.6:-3;e.stun=clamp(w.s+10,14,19)*(e.enc>3?.6:1);if(!f.ground)f.vy=Math.min(f.vy,-2.6)}
+  if(WEAPONS[f.arm].relance&&A.heavy&&!A.fin)A.relance=true;
   if(w.tire){e.vx=-s*Math.min(13,Math.abs(e.x-f.x)*.075+4);e.vy=-6.5;son('chaine',{x:e.x})} // la chaîne ramène
   if(w.gele){e.froid=Math.max(e.froid,w.gele);if(A.heavy){fx('givrepetit',e.x,e.y-42,{});son('casse',{x:e.x,vit:1.6,v:.6})}}
   if(w.brule){e.feu=w.brule;son('feu',{x:e.x,v:.5,vit:1.4})}
@@ -231,9 +237,9 @@ function endAtkHit(f,A,e){
   const w=A.w,m=A.m;
   if(w.bow){
     if(A.done)return;A.done=true;
-    const q=A.ch/TENUE,pw=A.heavy&&q>=1,v=pw?35:23+9*q,W=pw?{...w,d:16,k:8.2,g:.135}:q?{...w,d:w.d*(1+.7*q),k:w.k*(1+.25*q),g:w.g*(1+.5*q)}:w;let base=m.y?Math.atan2(m.y,m.x):(f.dir>0?0:Math.PI);
+    const q=A.ch/TENUE,pw=A.heavy&&q>=1,v=pw?39:27+9*q,W=pw?{...w,d:17.5,k:8.4,g:.135}:q?{...w,d:w.d*(1+.8*q),k:w.k*(1+.25*q),g:w.g*(1+.5*q)}:w;let base=m.y?Math.atan2(m.y,m.x):(f.dir>0?0:Math.PI);
     // la flèche se corrige vers l'adversaire s'il est à peu près dans l'axe, en tenant compte de sa course et de la chute
-    if(e.dead<=0){const X=e.x-f.x,Y=e.y-f.y+6,t=Math.hypot(X,Y)/v,a=Math.atan2(Y+clamp(e.ground?0:e.vy,-8,8)*t*.35-.04*t*t+.6*(1-q)*t,X+clamp(e.vx,-9,9)*t*.6),d=Math.atan2(Math.sin(a-base),Math.cos(a-base));if(Math.abs(d)<.62&&Math.abs(X)<680)base+=d*.92}
+    if(e.dead<=0){const X=e.x-f.x,Y=e.y-f.y+6,t=Math.hypot(X,Y)/v,a=Math.atan2(Y+clamp(e.ground?0:e.vy,-8,8)*t*.35-.04*t*t+.6*(1-q)*t,X+clamp(e.vx,-9,9)*t*.6),d=Math.atan2(Math.sin(a-base),Math.cos(a-base));if(Math.abs(d)<.75&&Math.abs(X)<820)base+=d*.95}
     const nb=pw?1:w.bow;if(pw){f.vx-=Math.cos(base)*7;if(!f.ground)f.vy=Math.min(f.vy,-2);fx('puissante',f.x+Math.cos(base)*34,f.y-46+Math.sin(base)*34,{a:base,i:f.i});son('poingFort',{x:f.x,v:.7,vit:1.3})}
     for(let i=0;i<nb;i++){const a=base+(i-(nb-1)/2)*.13;
       E.shots.push({x:f.x+Math.cos(a)*30,y:f.y-46+Math.sin(a)*30,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.6*(1-q),o:f.i,w:W,q,t:0,...(pw?{pw:1}:{})})}
@@ -244,6 +250,8 @@ function endAtkHit(f,A,e){
   if(e.dodge>0||e.inv>0){if(e.dodge>0&&!A.rate){A.rate=true;if(e.dodge>=9){e.parf=80;e.parfs++;e.en=Math.min(100,e.en+4);A.w={...A.w,r:A.w.r+9};fx('parfaite',e.x,e.y-44,{i:e.i})}else fx('rate',e.x,e.y-44,{i:e.i});son('esquive',{x:e.x,v:.7,vit:1.4})}return}
   // deux coups en même temps : les deux portent, personne n'est favorisé par son numéro de joueur
   const B=actif(e.atk)&&dansZone(e,e.atk,f)?e.atk:null;
+  // choc : deux coups de même force se croisent. Personne n'a mal, les deux reculent et peuvent rejouer ; le katana garde l'avantage.
+  if(B&&!A.m.y&&!B.m.y&&A.heavy===B.heavy&&f.dir!==e.dir&&f.inv<=0){const X=Math.sign(e.x-f.x)||f.dir,ka=f.arm==='epee',kb=e.arm==='epee';A.done=B.done=true;f.atk=e.atk=null;f.vx=-X*(ka&&!kb?3:9);e.vx=X*(kb&&!ka?3:9);if(ka&&!kb)e.stun=11;if(kb&&!ka)f.stun=11;f.enc=e.enc=0;arreter(7,f,e);fx('choc',(f.x+e.x)/2,f.y-46,{i:f.i});son('lame',{x:f.x,v:.9,vit:1.3});son('accroche',{x:f.x,v:.8,vit:1.5});return}
   if(porter(f,A,e)&&B&&f.inv<=0&&f.dodge<=0)porter(e,B,f);
 }
 function lancer(f,I){ // l'arme tenue
@@ -260,9 +268,15 @@ function exploser(x,y,o,p=1){fx('explosion',x,y,{p});son('explosion',{x,v:p<1?.5
 
 // ---------- Coups ultimes : un par combattant ----------
 const face=(f,e)=>{if(e.dead<=0&&!f.prev.l&&!f.prev.r&&Math.abs(e.x-f.x)>8)f.dir=Math.sign(e.x-f.x)};
-function lancerUltime(f){const c=CHARS[f.c],e=adv(f);face(f,e);f.sp={t:0,dir:f.dir,x:e.dead>0?f.x+f.dir*160:e.x};f.en=0;f.atk=null;f.hook=null;f.ultimes++;f.ultis++;f.inv=20;geler(f);
+function lancerUltime(f){const c=CHARS[f.c],e=adv(f);if(e.dead<=0&&Math.abs(e.x-f.x)>8)f.dir=Math.sign(e.x-f.x);f.sp={t:0,dir:f.dir,x:e.dead>0?f.x+f.dir*160:e.x};f.en=0;f.dodge=0;f.mem={};f.atk=null;f.hook=null;f.ultimes++;f.ultis++;f.inv=20;geler(f);
   fx('special',f.x,f.y-44,{cle:c.id});son('charge',{x:f.x,v:.9});voix(c.id,'effort',{x:f.x,v:.9,quand:.35});if(passe('u'+f.i))E.annonceUltime?.(f)}
 const vivant=e=>e.dead<=0;
+// Substitution : une bûche reste à la place du combattant, qui réapparaît derrière celui qui le frappait.
+const RETOUR=300; // attente avant la suivante, en images
+export const substitutionPrete=f=>f.stun>0&&f.cdR<=0&&f.dead<=0&&f.enc>0&&!(F[f.tueur]?.sp&&!F[f.tueur].sp.q)&&f.dmg<PV;
+function substitution(f,e){if(!substitutionPrete(f))return false;const a=F[f.tueur]&&F[f.tueur].dead<=0&&(f.tueur&1)!==(f.i&1)?F[f.tueur]:e,x0=f.x,y0=f.y;f.mem.o=0;f.cdR=RETOUR;fx('buche',x0,y0-42,{i:f.i});son('esquive',{x:x0,v:1,vit:.8});son('masse',{x:x0,v:.35,vit:1.5});
+  const loin=a.dead>0||Math.hypot(a.x-f.x,a.y-f.y)>420,X=loin?Math.sign(640-f.x)||1:Math.sign(a.x-f.x)||a.dir;let x=loin?f.x+X*170:a.x+X*74,y=loin?Math.min(f.y,MAIN.y-60):a.y;if(auSol(loin?640:a.x))x=clamp(x,MAIN.x0+22,MAIN.x1-22);if(!auSol(x))y=Math.min(y,MAIN.y-40);
+  Object.assign(f,{x,y:auSol(x)?Math.min(y,MAIN.y):y,stun:0,enc:0,encT:0,vx:0,vy:0,spin:0,atk:null,hook:null,inv:20,cdD:0,jumps:Math.max(1,f.jumps),ground:false,bloc:0,cb:0,cbT:0,feinte:62});f.px=f.x;f.py=f.y;if(a.dead<=0)f.dir=Math.sign(a.x-f.x)||1;if(!E.par&&a.atk)a.atk.w={...a.atk.w,r:a.atk.w.r+8};fx('apparait',f.x,f.y-42,{i:f.i});voix(CHARS[f.c].id,'effort',{x:f.x,v:.6});return true}
 // l'arrêt sur image d'un coup, et celui de l'appel d'un ultime. À quatre, ils ne concernent que ceux qui se battent : les deux autres continuent sans à-coup
 function arreter(n,f,o){if(F.length<3){E.stop=n;E.touche=f.i;return}n=Math.round(n);f.fige=Math.max(f.fige||0,n);if(!E.par)o.fige=Math.max(o.fige||0,n)}
 function geler(f){if(F.length<3){E.gel=f.i+1;E.gelT=38}else f.fige=f.appel=26}
@@ -287,7 +301,7 @@ function ultime(f,I,mx,e){ // renvoie la gravité à appliquer
     if(t<=24){const bord=auSol(f.x)&&(f.x+s.dir*90<MAIN.x0||f.x+s.dir*90>MAIN.x1);f.vx=bord?0:s.dir*16;if(bord)e.vx=0;f.vy=0;if(t%5===1&&pres(105)){if(hit(e,3.5,1,0,s.dir*.9,-.1,f.i)){e.vx=bord?0:s.dir*15.5;e.vy=-.6;e.stun=16}fx('tranche',e.x,e.y-42,{cle:n})}}
     else{f.vx*=.8;if(t===26&&pres(120,100))hit(e,8,7.5,.105,s.dir*.8,-.62,f.i);if(t===26){fx('tranche',f.x+s.dir*50,f.y-42,{cle:n});son('lameForte',{x:f.x})}if(t>38)fin();g=t>30?G:0}}
   else if(n==='rok'){ // bond puis séisme
-    if(t===1){f.vy=-15;f.ground=false}f.vx=mx*4.5;if(t<13)g=.9;else if(!s.sol){f.vy=24;if(f.ground&&t>14){s.sol=t;f.vx=0;fx('seisme',f.x,f.y);son('seisme',{x:f.x});son('feu',{x:f.x});if(pres(185,95))hit(e,20,8,.115,Math.sign(e.x-f.x||1)*.45,-.9,f.i)}}
+    if(t===1){f.vy=-15;f.ground=false}f.vx=(mx||!s.sol&&e.dead<=0&&Math.abs(e.x-f.x)>30&&Math.sign(e.x-f.x)*1.5||0)*4.5;if(t<13)g=.9;else if(!s.sol){f.vy=24;if(f.ground&&t>14){s.sol=t;f.vx=0;fx('seisme',f.x,f.y);son('seisme',{x:f.x});son('feu',{x:f.x});if(pres(185,95))hit(e,20,8,.115,Math.sign(e.x-f.x||1)*.45,-.9,f.i)}}
     if(s.sol&&t>s.sol+16||t>75)fin();else if(s.sol){f.vx=0;f.vy=0;g=G}}
   else if(n==='aldric'){ // rayon : la foudre se concentre, puis balaie tout devant
     f.vx*=.8;f.vy*=.6;if(t===22){son('foudre',{x:f.x});son('tonnerre',{x:f.x});son('ejection',{x:f.x,v:.6,vit:1.5})}
@@ -298,10 +312,10 @@ function ultime(f,I,mx,e){ // renvoie la gravité à appliquer
   else if(n==='kuro'){ // disparaît dans l'encre, frappe de tous les côtés
     f.vx=f.vy=0;if(t===14)s.pres=pres(430,260)&&e.inv<=0;if(t>=14&&t<62&&s.pres&&vivant(e)){f.inv=3;if((t-14)%7===0){const c=(t-14)/7,a=c*2.4+.6;f.x=clamp(e.x+Math.cos(a)*62,BLAST.l+60,BLAST.r-60);f.y=Math.min(e.y+Math.sin(a)*34,auSol(e.x)?MAIN.y:1e4);f.px=f.x;f.py=f.y;f.dir=s.dir=Math.sign(e.x-f.x)||1;fx('encre',e.x,e.y-42,{cle:n,a});son('ventLame',{x:e.x});if(hit(e,2.5,.6,0,0,-.1,f.i)){e.vx=0;e.vy=-.9;e.stun=16}}}
     if(t===64){if(s.pres&&vivant(e)&&pres(130,120)){fx('taillade',e.x,e.y-42,{cle:n,dir:s.dir});son('lameForte',{x:e.x});hit(e,7,8,.105,s.dir*.8,-.62,f.i)}}if(t>76||t>30&&!s.pres)fin();g=t>66?G:0}
-  else if(n==='zia'){f.vx*=.7;f.vy=Math.min(f.vy,.6);g=.05;if(t>=18&&t<=70&&(t-18)%13===0){const c=(t-18)/13;fx('concert',f.x,f.y-42,{cle:n,p:c});son('accord',{x:f.x,vit:.8+c*.1});son('seisme',{x:f.x,v:.3+c*.12});if(pres(110+c*24,120+c*8)){if(c===4)hit(e,8,8.2,.108,Math.sign(e.x-f.x||s.dir)*.78,-.66,f.i);else if(hit(e,3,1,0,0,0,f.i)){e.vx=(f.x-e.x)*.03;e.vy=-2.2;e.stun=17}}}if(t>84)fin()}
+  else if(n==='zia'){f.vx*=.7;if(t<44&&e.dead<=0&&Math.abs(e.x-f.x)>70&&auSol(f.x+Math.sign(e.x-f.x)*60))f.vx+=Math.sign(e.x-f.x)*2.4;f.vy=Math.min(f.vy,.6);g=.05;if(t>=18&&t<=70&&(t-18)%13===0){const c=(t-18)/13;fx('concert',f.x,f.y-42,{cle:n,p:c});son('accord',{x:f.x,vit:.8+c*.1});son('seisme',{x:f.x,v:.3+c*.12});if(pres(110+c*24,120+c*8)){if(c===4)hit(e,8,8.2,.108,Math.sign(e.x-f.x||s.dir)*.78,-.66,f.i);else if(hit(e,3,1,0,0,0,f.i)){e.vx=(f.x-e.x)*.03;e.vy=-2.2;e.stun=17}}}if(t>84)fin()}
   else if(n==='yuki'){f.vx*=.8;f.vy=f.ground?0:-.2;if(t<18&&vivant(e))s.x+=(e.x-s.x)*.25;if(t<36&&vivant(e))e.vx*=.94;if(t===4)son('neant',{x:f.x,vit:1.8,v:.5});if(t===38){const y=auSol(s.x)?MAIN.y:e.y;fx('cristal',s.x,y,{cle:n});son('casse',{x:s.x});son('seisme',{x:s.x});if(vivant(e)&&Math.abs(e.x-s.x)<92)hit(e,19,8,.112,Math.sign(e.x-s.x||1)*.35,-.93,f.i)}if(t>56)fin()}
   else if(n==='flora'){f.vx*=.8;f.vy=f.ground?0:-.2;if(t<14&&vivant(e))s.x+=(e.x-s.x)*.25;if(t===8)son('ronce',{x:s.x,vit:.7});if(t===30){s.x=clamp(s.x,MAIN.x0+30,MAIN.x1-30);fx('arbre',s.x,MAIN.y,{cle:n});son('ronce',{x:s.x});son('seisme',{x:s.x});f.dmg=Math.max(0,f.dmg-8);if(vivant(e)&&Math.abs(e.x-s.x)<112&&e.y>MAIN.y-300&&e.y<MAIN.y+20)hit(e,18,8.4,.112,Math.sign(e.x-s.x||1)*.32,-.95,f.i)}if(t>62)fin()}
-  else if(n==='nox'){f.vx+=(mx*6.5-f.vx)*.2;f.vy=Math.min(f.vy,1.5);if(t<=44){if(t%7===1){son('ventLame',{x:f.x,v:.8});if(pres(105,85)){if(hit(e,2.9,1,0,0,0,f.i)){e.vx=(f.x-e.x)*.09+f.vx;e.vy=-1.2;e.stun=15}fx('tranche',e.x,e.y-42,{cle:n})}}g=.12}else if(t===48){fx('tranche',f.x,f.y-42,{cle:n});if(pres(120,95))hit(e,8,8,.105,Math.sign(e.x-f.x||s.dir)*.75,-.7,f.i)}else if(t>60)fin()}
+  else if(n==='nox'){f.vx+=((mx||(e.dead<=0&&Math.abs(e.x-f.x)>24&&auSol(f.x+Math.sign(e.x-f.x)*50)?Math.sign(e.x-f.x):0))*6.5-f.vx)*.2;f.vy=Math.min(f.vy,1.5);if(t<=44){if(t%7===1){son('ventLame',{x:f.x,v:.8});if(pres(105,85)){if(hit(e,2.9,1,0,0,0,f.i)){e.vx=(f.x-e.x)*.09+f.vx;e.vy=-1.2;e.stun=15}fx('tranche',e.x,e.y-42,{cle:n})}}g=.12}else if(t===48){fx('tranche',f.x,f.y-42,{cle:n});if(pres(120,95))hit(e,8,8,.105,Math.sign(e.x-f.x||s.dir)*.75,-.7,f.i)}else if(t>60)fin()}
   else{f.vx*=.8;f.vy=f.ground?0:-.2;if(t<16&&e.dead<=0)s.x+=(e.x-s.x)*.25;const y=MAIN.y;if(t===6)son('sacre',{x:f.x});if(t===16)fx('cible',s.x,s.x>MAIN.x0&&s.x<MAIN.x1?y:e.y);if(t===33){fx('jugement',s.x,s.x>MAIN.x0&&s.x<MAIN.x1?y:e.y);son('tonnerre',{x:s.x});if(e.dead<=0&&Math.abs(e.x-s.x)<82)hit(e,20,8,.11,Math.sign(e.x-s.x||1)*.3,-.95,f.i)}if(t>50)fin()}
   if(f.ground&&g===0&&f.vy>0)f.vy=0;return f.ground?g||G:g;
 }
@@ -410,22 +424,26 @@ export function aPortee(f){let m=null,d=70;for(const o of E.items){if(SECOND[o.a
 function lacher(f){E.items.push({x:f.x+f.dir*10,y:f.y-46,vy:-4.5,vx:f.dir*2.6,arm:f.arm,land:false,drop:true,t:0});f.arm='poings';son('accroche',{x:f.x,v:.5,vit:1.2})}
 function prendreArme(f,o){const a=f.arm;f.arm=o.arm;f.atk=null;E.items.splice(E.items.indexOf(o),1);fx('prise',f.x,f.y-40);son('prise',{x:f.x,v:.7});if(a!=='poings')E.items.push({x:f.x-f.dir*14,y:f.y-46,vy:-5,vx:-f.dir*3.2,arm:a,land:false,drop:true,t:0})}
 function step(f){
-  if(f.dead>0){if(--f.dead<=0){const X=F.length>2?580+f.i*40:640;Object.assign(f,{x:X,y:120,px:X,py:120,vx:0,vy:0,inv:130,dmg:0,ev:0,evU:false,arm:'poings',jumps:2,cdG:0,cdD:0,feu:0,puant:0,froid:0,echo:0,bloc:0})}return}
-  if(f.feinte>0)f.feinte--;if(f.parf>0)f.parf--;if(f.cbT>0&&--f.cbT===0)f.cb=0;
+  if(f.dead>0){if(--f.dead<=0){const X=F.length>2?580+f.i*40:640;Object.assign(f,{x:X,y:120,px:X,py:120,vx:0,vy:0,inv:130,enc:0,encT:0,cdR:0,mem:{},dmg:0,ev:0,evU:false,arm:'poings',jumps:2,cdG:0,cdD:0,feu:0,puant:0,froid:0,echo:0,bloc:0})}return}
+  if(f.cdR>0)f.cdR--;if(f.stun<=0&&f.encT>0&&--f.encT===0)f.enc=0;if(f.feinte>0)f.feinte--;if(f.parf>0)f.parf--;if(f.cbT>0&&--f.cbT===0)f.cb=0;
   if(cl(f)==='moine'){if(f.ground&&!f.atk&&!f.stun&&!f.sp&&!f.dodge&&Math.abs(f.vx)<.6&&!E.intro&&!E.over){if(++f.calmeM>60){f.en=Math.min(100,f.en+.11);f.dmg=Math.max(0,f.dmg-.035);if(f.calmeM%20===0)fx('medite',f.x,f.y,{i:f.i,cle:CHARS[f.c].id})}}else f.calmeM=0}
   if(f.serieT>0&&ennemis(f.i).every(q=>q.stun<=0))f.serieT--;if(f.serieT<=0)f.serie=0;if(E.mode==='entr')f.en=100;else if(!E.intro&&!E.over&&!f.sp)f.en=Math.min(100,f.en+.0175*(CHARS[f.c].id==='morgane'?1.35:1)*(f.ev>0?2:1));
   const C=CHARS[f.c],e=adv(f),I=E.intro>0||E.over?{}:inputs(f),P={};
   // un appui compte même s'il a été relâché aussitôt, et reste en mémoire 9 images : un coup demandé un peu trop tôt part dès que possible
-  for(const k of 'lrudahgotsex'){const neuf=(I.n&&I.n[k])||(I[k]&&!f.prev[k]);if(neuf)f.mem[k]=9;else if(f.mem[k]>0)f.mem[k]--;P[k]=k==='d'||k==='l'||k==='r'?neuf:f.mem[k]>0}
+  for(const k of 'lrudahgotsex'){const neuf=(I.n&&I.n[k])||(I[k]&&!f.prev[k]);if(neuf)f.mem[k]=k==='x'?55:9;else if(f.mem[k]>0)f.mem[k]--;P[k]=k==='d'||k==='l'||k==='r'?neuf:f.mem[k]>0}
   const pris=(...L)=>{for(const k of L)f.mem[k]=0};
   f.prev={...I};
   f.inv--;if(f.bordCd>0)f.bordCd--;if(f.derape>0)f.derape--;if(f.lourd>0)f.lourd--;f.cdD--;f.cdG--;f.drop--;f.tapT--;if(f.jet>0)f.jet--;
   if(f.feu>0){f.feu--;if(f.feu%15===0&&!E.over){f.dmg=Math.min(PV,f.dmg+.7)}}if(f.puant>0)f.puant--;if(f.froid>0)f.froid--;f.calme++;if(CHARS[f.c].id==='flora'&&f.calme>110&&!E.over&&f.dmg>0)f.dmg=Math.max(0,f.dmg-(f.ev>0?.05:.013));vieEveil(f,e);
   if(f.bloc>0){f.bloc--;f.vx=0;f.vy=f.ground?0:Math.min(f.vy+.3,3);f.atk=f.hook=f.sp=null;f.x+=f.vx;if(!f.ground)f.y+=f.vy;if(!f.bloc)fx('libre',f.x,f.y-42,{cle:f.blocT,i:f.i});for(const k in I)if(k!=='n')I[k]=false;for(const k in P)P[k]=false;if(!f.ground&&auSol(f.x)&&f.y>=MAIN.y&&f.y<MAIN.y+20){f.y=MAIN.y;f.ground=true}return}
-  // deux appuis rapides à gauche ou à droite : esquive
-  if(!I.ia)for(const k of 'lr')if(P[k]){if(f.tapK===k&&f.tapT>0&&f.cdD<=0){f.mem.o=3;P.o=true;f.tapT=0}else{f.tapK=k;f.tapT=13}}
+  // deux appuis rapides à gauche ou à droite : esquive (jamais pendant qu'on encaisse : ça gâcherait la substitution)
+  if(!I.ia&&!f.stun)for(const k of 'lr')if(P[k]){if(f.tapK===k&&f.tapT>0&&f.cdD<=0){f.mem.o=3;P.o=true;f.tapT=0}else{f.tapK=k;f.tapT=13}}
   // bas + ultime : l'éveil
   if(P.x&&I.d&&!f.stun&&!f.sp&&!f.dodge&&eveilPret(f)){pris('x');lancerEveil(f);return}
+  // l'ultime part quoi qu'on soit en train de faire : il coupe un coup, une esquive ou le grappin. Demandé trop tôt, il attend une seconde.
+  if(P.x&&f.en>=100&&!f.stun&&!f.sp&&!f.bord&&!(I.d&&eveilPret(f))){lancerUltime(f);return}
+  // substitution : pendant qu'on se fait enchaîner, esquiver fait disparaître et réapparaître dans le dos de l'attaquant
+  if(f.stun>0&&f.mem.o===9&&!f.sp&&substitution(f,e))return;
   const mx=(I.r?1:0)-(I.l?1:0),fo=folie();let grav=fo===1?G*.5:G;if(fo===2&&!f.sp&&!E.intro&&!E.over)f.en=Math.min(100,f.en+.42);if(fo===5){f.cdD--;f.cdG--}if(fo===7&&!E.intro&&!E.over&&!f.stun)f.ev=Math.max(f.ev,3);
   const pull=f.hook&&f.hook.s==='self';
   if(f.bord>0){ // suspendu au bord : haut ou vers l'île pour remonter, bas ou l'autre sens pour lâcher
@@ -434,7 +452,7 @@ function step(f){
     else if(P.d||mx===-c||f.bord>110){f.bord=0;f.bordCd=40;f.vy=2}
     else return}
   if(f.sp)grav=f.sp.q?technique(f,I,mx,e):ultime(f,I,mx,e);
-  else if(f.stun>0){f.stun=Math.max(0,f.stun-1);f.vx=f.vx*.986+mx*.12;f.spin+=f.vx*.012+Math.sign(f.vx)*.1}
+  else if(f.stun>0){f.stun=Math.max(0,f.stun-1);f.vx=f.vx*.986+mx*.24;if(!f.stun&&f.enc>=4)f.inv=Math.max(f.inv,24);f.spin+=f.vx*.012+Math.sign(f.vx)*.1}
   else if(f.dodge>0){f.dodge--;grav=0;if(!f.dodge){f.course=f.ground&&mx!==0&&mx===Math.sign(f.vx);f.vx*=f.course?.8:.45;f.vy*=.4}}
   else if(pull){
     const h=f.hook,dx=h.x-f.x,dy=h.y-(f.y-38),l=Math.hypot(dx,dy);grav=0;
@@ -453,15 +471,17 @@ function step(f){
     if(P.e&&!f.atk){const q=aPortee(f);pris('e');if(q)prendreArme(f,q);else if(f.sec)jeter(f,mx);else if(!I.ia&&f.arm!=='poings')lacher(f)}
     if(P.d&&f.ground&&f.thin&&!P.a&&!P.h){f.drop=12;f.ground=false}
     if(f.mem.d>0&&!f.ground&&!f.plonge&&!f.atk&&f.vy>-11&&!I.ia){f.plonge=true;f.vy=Math.max(f.vy,9);fx('plonge',f.x,f.y-40,{i:f.i})}
+    // une esquive ou un saut coupe la fin d'un coup ; avec les dagues, le coup entier
+    if(f.atk&&f.cdD<=0&&P.o&&(f.atk.t>f.atk.w.s+f.atk.w.a||WEAPONS[f.arm].agile))f.atk=null;
+    if(f.atk?.relance&&f.atk.t>f.atk.w.s+2&&(P.a||P.h))f.atk=null;
     const free=!f.atk;
     if(f.course&&(!mx||mx!==Math.sign(f.vx||mx)||f.atk||f.wall||f.puant>0)){if(f.ground&&!f.atk&&Math.abs(f.vx)>5){f.derape=14;fx('poussiere',f.x+f.dir*12,f.y,{n:9});son('atterrit',{x:f.x,v:.3})}f.course=false}
     if(free&&mx)f.dir=mx;
-    const tgt=mx*C.speed*(fo===5?1.4:1)*(f.puant>0?.58:f.froid>0?.72:1)*(f.ev>0?1.16:1)*(f.course?1.42:1)*(free?1:f.ground?f.atk.heavy?.3:.55:.8);
+    const tgt=mx*C.speed*(fo===5?1.4:1)*(f.puant>0?.58:f.froid>0?.72:1)*(f.ev>0?1.16:1)*(f.course?1.42:1)*(free?1:f.atk.w.bow?.85:f.ground?f.atk.heavy?.38:.68:.85);
     f.vx+=(tgt-f.vx)*(f.ground?ARENES[E.arene].glisse&&!f.thin?.10:.28:.12);
     if(free){
-      if(P.x&&f.en>=100&&!(I.d&&eveilPret(f))){pris('x');lancerUltime(f);return}
       if(P.s&&f.en>=prix(f)){pris('s');lancerTechnique(f,I.d?'b':'a');return}
-      if(P.o&&f.cdD<=0){pris('o');const m=aim(I,f.dir),l=Math.hypot(m.x,m.y)||1;f.feinte=62;f.dodge=17;f.cdD=C.id==='nyra'?31:62;f.vx=m.x/l*12;f.vy=m.y/l*12;f.ground=f.ground&&m.y>=0;son('esquive',{x:f.x,v:.6})}
+      if(P.o&&f.cdD<=0){pris('o');const m=aim(I,f.dir),l=Math.hypot(m.x,m.y)||1;f.feinte=62;f.dodge=17;f.cdD=C.id==='nyra'?26:48;f.vx=m.x/l*12;f.vy=m.y/l*12;f.ground=f.ground&&m.y>=0;son('esquive',{x:f.x,v:.6})}
       else if(f.sec&&(P.t||P.a&&I.d&&!I.ia)){pris('a','h','t');jeter(f,mx)}
       else if(P.t&&f.arm!=='poings'){pris('a','h','t');lancer(f,I)}
       else if(P.a||P.h){
@@ -550,7 +570,9 @@ function avancer(){
   E.tick++;
   for(const p of THIN)if(p.mv){const x=p.b0+decalage(p,E.tick);p.dx=x-p.x0;p.x0=x;p.x1=x+p.b1-p.b0;for(const f of F)if(f.ground&&f.sur===p)f.x+=p.dx;for(const o of E.items)if(o.land&&o.sur===p)o.x+=p.dx}
   if(E.intro>0){E.intro--;if(E.intro===55)ton(330,330,.16,'square',.05);if(E.intro===0){ton(660,660,.35,'square',.06);son('poingFort',{v:.7})}}
-  for(const f of F){if(f.fige>0){f.fige--;continue}f.appel=0;step(f);if(E.gel)break}
+  // l'ordre change d'une image à l'autre (pareil chez tous les joueurs) : sinon le même côté gagne toujours les coups simultanés
+  const ordre=Math.imul(E.tick^E.debut<<3,0x9E3779B1)>>>17&1?[...F].reverse():F;
+  for(const f of ordre){if(f.fige>0){f.fige--;continue}f.appel=0;step(f);if(E.gel)break}
   if(!E.gel)for(const f of F)if(f.dmg>=PV&&f.dead<=0&&!E.over&&!(f.fige>0))tomber(f,adv(f));
   for(const a of F)for(const b of F){if(a.i>=b.i||(a.i&1)===(b.i&1))continue;if(a.ground&&b.ground&&a.dead<=0&&b.dead<=0&&!a.sp&&!b.sp&&a.dodge<=0&&b.dodge<=0&&!a.stun&&!b.stun&&Math.abs(a.y-b.y)<30){const d=b.x-a.x,q=30-Math.abs(d);if(q>0){const s=(Math.sign(d)||a.dir)*q*.11,bord=(f,v)=>{const p=f.sur||MAIN;return f.x+v>p.x0+4&&f.x+v<p.x1-4?v:0};a.x+=bord(a,-s);b.x+=bord(b,s)}}}
   if(E.temps>0&&!E.intro&&!E.over){E.temps--;if(E.temps<=5*RYTHME&&E.temps%RYTHME===0&&E.temps)ton(880,880,.09,'square',.05);if(!E.temps){ // temps écoulé : vies, puis dégâts, sinon mort subite
@@ -570,7 +592,7 @@ function avancer(){
     if(s.j)return magie(s,e);
     if(s.genre==='etoile'){if(e.dead<=0&&s.t>9){const a=Math.atan2(e.y-42-s.y,e.x-s.x),v=Math.min(17,8+s.t*.25);s.vx+=(Math.cos(a)*v-s.vx)*.13;s.vy+=(Math.sin(a)*v-s.vy)*.13}}else{s.vy+=s.arm?.35:.08;if(!s.arm&&s.q>=.6&&e.dead<=0&&s.t>4){const a=Math.atan2(e.y-42-s.y,e.x-s.x),v=Math.hypot(s.vx,s.vy);s.vx+=(Math.cos(a)*v-s.vx)*.07;s.vy+=(Math.sin(a)*v-s.vy)*.07}} // flèche mystique bien bandée : elle courbe vers sa cible
     for(let i=0;i<2;i++){s.x+=s.vx/2;s.y+=s.vy/2;
-      const ici=e.dead<=0&&Math.abs(s.x-e.x)<HW+(s.arm||s.pw?16:10)&&s.y>e.y-HH-6&&s.y<e.y+6;
+      const ici=e.dead<=0&&Math.abs(s.x-e.x)<HW+(s.arm||s.pw?18:14)&&s.y>e.y-HH-6&&s.y<e.y+6;
       if(ici&&tir(s,e)){
         if(s.arm)E.items.push({x:s.x,y:s.y,vy:-6,vx:-Math.sign(s.vx)*2,arm:s.arm,land:false,drop:true,t:0});return false}
       if(solidAt(s.x,s.y)){fx('impact',s.x,s.y);son(s.arm?'accroche':'fleche',{x:s.x,v:.4});

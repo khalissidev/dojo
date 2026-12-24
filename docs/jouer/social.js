@@ -19,7 +19,7 @@ export const moi={id:'',code:'',pseudo:'',elo:1000,pz:0,serie:0,v:0,d:0,w:0,ws:0
 // ce que fait un joueur, en toutes lettres
 const MODES={classe:'Classé 1 contre 1',deuxc:'Classé 2 contre 2',duel:'Non classé 1 contre 1',deux:'Non classé 2 contre 2',chaos:'Chaos 1 contre 1',chaos2:'Chaos 2 contre 2',ami2:'un duel entre amis',ami4:'un 2 contre 2 entre amis',amichaos2:'Chaos entre amis',amichaos4:'Chaos entre amis',robots:'Non classé contre des robots',robotschaos:'Chaos contre des robots',entr:'Entraînement'};
 export const statut=p=>p.etat==='absent'?'Hors ligne':p.etat==='combat'?p.jeu?`En combat : ${MODES[p.jeu]}`:'En combat':p.etat==='file'?`Cherche un match : ${MODES[p.q]||''}`:p.jeu==='entr'?'À l’entraînement':p.etat?'Disponible':'';
-const RV=9,FILES=['classe','deuxc','duel','deux','chaos','chaos2'],SALLES=['duel','deux','libre2','classe2','chaos','chaos2'],enEquipe=q=>q==='deux'||q==='deuxc'||q==='chaos2',aDeux=q=>q==='duel'||q==='chaos';
+const RV=10,FILES=['classe','deuxc','duel','deux','chaos','chaos2'],SALLES=['duel','deux','libre2','classe2','chaos','chaos2'],enEquipe=q=>q==='deux'||q==='deuxc'||q==='chaos2',aDeux=q=>q==='duel'||q==='chaos';
 export const S={etat:'arret',raison:'',gens:[],groupe:null,file:0,quoi:'classe',envoi:null,recu:null,annuaire:{},duel:null,partage:false,notifs:[],place:0,conv:{},nonlus:{}};
 let salon=null,db=null,prevenir=()=>{},peer='',maj=0,minuteur=0;
 const lire=()=>{try{return JSON.parse(localStorage.getItem(CLE)||'{}')}catch(e){return{}}};

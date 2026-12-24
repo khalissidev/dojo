@@ -3,7 +3,7 @@ import {creer,EQUIPE,AURA} from './vue.js';
 import {FOLIES,PV,RYTHME,CLASSES,CLASSE,CHARS,WEAPONS,ARMS,NOMS,DUREE} from './fiches.js';
 import {ARENES} from './arenes.js';
 import {videAppuis,opt,garder,ACTIONS,nomTouche,apprendre,permise,attribuer,reinitialiser,relacher,appui,releve,action,manette,nomAction,padActif,ACTIONSM,attribuerM,reinitialiserM,prochainBouton,bouton,estSony,defile} from './touches.js';
-import {E,start,vider as viderJeu,update,brancher,seul,eveilPret,hit,prix,aPortee} from './jeu.js';
+import {E,start,vider as viderJeu,update,brancher,seul,eveilPret,substitutionPrete,hit,prix,aPortee} from './jeu.js';
 import {Cinema,STATIONS} from './cinema.js';
 import {installerTactile,etatTactile,finTactile,reglerTactile,montrerAjout} from './tactile.js';
 import {tactile} from './touches.js';
@@ -143,7 +143,7 @@ function finEmotes(D){const q=$('finem');q.hidden=!D;$('finbulle').innerHTML='';
 // ---------- Affichage du combat ----------
 const last={};
 function hudInit(){for(const k in last)delete last[k];document.body.classList.toggle('quatre',E.F.length>2);for(const i of [2,3])$('h'+i).hidden=i>=E.F.length;for(const i of [0,1,2,3])$('s'+i).hidden=true;$('chrono').hidden=!E.temps;E.F.forEach((f,i)=>{const c=CHARS[f.c],q=$('h'+i);q.querySelector('.po img').src=P[c.id].buste;q.querySelector('.no').textContent=mode==='ligne'?duelL.noms[i]:c.name;
-  q.querySelector('.en span').textContent='Ultime prêt';
+  q.querySelector('.en span').textContent='Ultime prêt';if(!q.querySelector('.sub')){const s=document.createElement('i');s.className='sub ok';s.lang='ja';s.textContent='替';s.title='Substitution';q.append(s)}
   q.querySelector('.v').innerHTML=mode==='entr'?'':'<i></i>'.repeat(f.lives)})}
 E.secoue=(i,p)=>{const e=$('h'+i).querySelector('.pv');e.style.setProperty('--k',Math.min(14,3+p*.6)+'px');e.classList.remove('touche');void e.offsetWidth;e.classList.add('touche')};
 E.eclabousse=(i,q)=>{if(ecran!=='combat'||i!==(mode==='ligne'?duelL?.cote:0))return;const e=$('tacheecran');e.className=q||'';e.innerHTML=Array.from({length:7},(_,k)=>`<i style="--x:${k%2?Math.random()*26:74+Math.random()*24}vw;--y:${Math.random()*70}vh;--t:${13+Math.random()*17}vh;--r:${Math.random()*360}deg;--g:${Math.random()*8}vh"></i>`).join('');e.hidden=true;void e.offsetWidth;e.hidden=false;clearTimeout(e.t);e.t=setTimeout(()=>{e.hidden=true},2600)};
@@ -166,11 +166,12 @@ function hud(){
     if(change('o'+i,f.sec?f.sec.k+f.sec.n+padActif():'')){const e=q.querySelector('.ob');e.hidden=!f.sec;if(f.sec){e.firstChild.src=P.armes[f.sec.k];e.lastChild.innerHTML=(f.sec.n>1?`<b>${f.sec.n}</b>`:'')+(i===(mode==='ligne'?duelL?.cote:0)?`<span>${nomAction('e')} : jeter</span>`:'')}}
     if(change('e'+i,Math.round(f.en))){q.style.setProperty('--en',f.en/100);q.classList.toggle('plein',f.en>=100);q.classList.toggle('pret',f.en>=prix(f))}
     if(change('v'+i,Math.ceil(f.ev/6))){const e=q.querySelector('.ev');e.hidden=!f.ev;e.firstChild.style.setProperty('--v',f.ev/DUREE);q.classList.toggle('eveil',f.ev>0);if(f.ev)q.style.setProperty('--a',AURA[CHARS[f.c].id])}
-    const ep=eveilPret(f)&&mode!=='entr';if(change('ep'+i,ep)){q.classList.toggle('evpret',ep);q.querySelector('.en span').textContent=ep?'Éveil prêt':'Ultime prêt'}
+    const ep=eveilPret(f)&&mode!=='entr';if(change('ep'+i,ep+'|'+(f.en>=100))){q.classList.toggle('evpret',ep);q.querySelector('.en span').textContent=ep?f.en>=100?'Ultime et Éveil prêts':'Éveil prêt':'Ultime prêt'}
+    if(change('sb'+i,Math.ceil(f.cdR/6))){const e=q.querySelector('.sub');e.style.setProperty('--v',1-f.cdR/300);e.classList.toggle('ok',f.cdR<=0)}
     if(change('l'+i,f.lives)&&mode!=='entr'){Q('.v i',q).forEach((m,k)=>m.classList.toggle('off',k>=f.lives));q.querySelector('.v').setAttribute('aria-label',f.lives+' vies')}
     if(change('m'+i,f.dead>0))q.classList.toggle('mort',f.dead>0);
     const s=f.serie>=2?f.serie:0;if(change('s'+i,s)){const e=$('s'+i);e.hidden=!s;if(s){e.firstChild.textContent=s;e.classList.remove('va');void e.offsetWidth;e.classList.add('va')}}});
-  {const i=mode==='ligne'?duelL?.cote||0:0,f=F[i];if(f)etatTactile(f,{prix:prix(f),eveil:eveilPret(f)&&mode!=='entr',pres:f.dead<=0&&!!aPortee(f)})}
+  {const i=mode==='ligne'?duelL?.cote||0:0,f=F[i];if(f){const o=substitutionPrete(f)&&f.enc>=2,e=$('subst');if(change('sp',o)){e.hidden=!o;if(o)e.innerHTML=`<kbd>${nomAction('o')}</kbd> Substitution`;$('tb_o')?.classList.toggle('pret',o)}if(o){const p=V.ecran(f.x,f.y-150);e.style.transform=`translate(${clamp(p.x,120,innerWidth-120)}px,${clamp(p.y,70,innerHeight-60)}px) translate(-50%,-100%)`}}if(f)etatTactile(f,{prix:prix(f),eveil:eveilPret(f)&&mode!=='entr',pres:f.dead<=0&&!!aPortee(f)})}
   if(robotDit){const e=$('lien');if(performance.now()<robotDit[1]){e.textContent=robotDit[0];e.hidden=false}else{robotDit=null;e.hidden=true}}
   if(!E.gel&&!$('ultime').hidden)$('ultime').hidden=true;
   if(E.temps){const s=Math.ceil(E.temps/RYTHME);if(change('t',s)){$('chrono').textContent=`${s/60|0}:${String(s%60).padStart(2,'0')}`;$('chrono').classList.toggle('vite',s<=10)}}else if(E.mort&&change('t',0))$('chrono').textContent='';
@@ -221,16 +222,17 @@ function feuille(){
     f.innerHTML=`<div class="cours"><div><h3>Le but</h3><p>${k('l')} ${k('r')} pour bouger, ${k('u')} pour sauter, deux fois en l'air : d'abord un salto, puis une vrille. Chacun a 100 PV par vie. Chaque coup en enlève, et plus l'adversaire est blessé, plus il s'envole. À 0 PV, il perd une vie et revient avec 100 PV, intouchable deux secondes. Tomber hors de l'arène coûte une vie.</p></div>
       <div><h3>Attaquer</h3><p>${k('a')} frappe vite. Garde ${k('a')} enfoncée : un coup puissant suit aussitôt (${k('h')} le lance directement). De près, ton combattant se tourne et s'avance seul vers l'adversaire. Tiens ${k('u')} ou ${k('d')} pour viser en haut ou en bas. « Esquivé » veut dire qu'il a évité ton coup au bon moment. À l'arc, de près tu frappes avec ; de loin tu tires. Tiens le coup puissant jusqu'à la lueur dorée : une seule flèche, très forte.</p></div>
       <div><h3>Combos</h3><p>${k('a')} ${k('a')} ${k('a')} : <b>Combo</b>, le dernier coup fait 45 % de dégâts en plus. ${k('a')} ${k('a')} ${k('h')} : <b>Envol</b>, tu l’envoies en l’air, saute pour continuer. La même chose en l’air : <b>Météore</b>, il s’écrase au sol. ${k('a')} ${k('h')} : <b>Traverse</b>, tu passes derrière lui. Une esquive au dernier moment est <b>parfaite</b> : ton coup suivant fait 25 % de dégâts en plus.</p></div>
+      <div><h3>Se défendre</h3><p>On t'enchaîne ? Appuie sur ${k('o')} : <b>Substitution</b>, tu laisses une bûche et tu réapparais dans son dos. Elle revient au bout de six secondes, regarde le signe 替 près de ton portrait. Deux coups qui se croisent font un <b>Choc</b> : personne n'a mal. Plus on s'acharne sur toi, moins ça fait mal.</p></div>
       <div><h3>Bouger</h3><p>Deux fois vite sur ${k('l')} ou ${k('r')} : tu esquives, ou une fois sur ${k('o')}. Garde la direction : tu sprintes, et une attaque devient une charge. ${k('d')} en l'air : tu plonges.</p></div>
       <div><h3>Revenir</h3><p>Tes deux sauts sont faits ? Appuie encore sur ${k('u')} : le grappin part (${k('g')} le lance directement). Près du bord, ton combattant s'accroche tout seul : ${k('u')} pour remonter.</p></div>
-      <div><h3>Jutsu</h3><p>Dès le repère de la jauge : ${k('s')} pour le premier, ${k('d')} + ${k('s')} pour le second. Jauge pleine : ${k('x')} lance l'ultime. On peut l'esquiver : lance-le quand l'adversaire est près et occupé.</p></div>
+      <div><h3>Jutsu</h3><p>Dès le repère de la jauge : ${k('s')} pour le premier, ${k('d')} + ${k('s')} pour le second. Jauge pleine : ${k('x')} lance l'ultime. Il part même en pleine attaque. On peut l'esquiver : lance-le quand l'adversaire est près et occupé.</p></div>
       <div><h3>Éveil</h3><p>Quand il te reste 40 PV ou moins, une fois par vie : ${k('d')} + ${k('x')}. Pendant 8 secondes, ton combattant est plus rapide, plus fort, et gagne son pouvoir à lui.</p></div>
-      <div><h3>Armes et objets</h3><p>À mains nues, tes coups ne servent qu'à gêner : prends une arme. Tu la gardes jusqu'à ta chute. ${k('e')} à côté d'une arme : tu la prends, ou tu l'échanges contre la tienne. ${k('e')} loin de tout : tu lâches la tienne. Un objet à jeter va tout seul à ta ceinture : ${k('e')} le lance.</p></div>
-      <h3 class="tt">Les armes des arènes</h3><div class="liste">${ARENES.flatMap(a=>[a.arme,a.arme2].filter(Boolean).map(w=>`<div><img src="${P.armes[w]}" alt=""><b>${NOMS[w]}</b>${a.nom}</div>`)).join('')}</div>
+      <div><h3>Armes et objets</h3><p>À mains nues tu te défends, mais une arme frappe bien plus fort et chacune a sa particularité. Tu la gardes jusqu'à ta chute. ${k('e')} à côté d'une arme : tu la prends, ou tu l'échanges contre la tienne. ${k('e')} loin de tout : tu lâches la tienne. Un objet à jeter va tout seul à ta ceinture : ${k('e')} le lance.</p></div>
+      <h3 class="tt">Les armes des arènes</h3><div class="liste">${ARENES.flatMap(a=>[a.arme,a.arme2].filter(Boolean).map(w=>`<div><img src="${P.armes[w]}" alt=""><b>${NOMS[w]}</b>${WEAPONS[w].t}. ${a.nom}</div>`)).join('')}</div>
       <h3 class="tt">Six classes</h3><div class="liste">${Object.values(CLASSES).map(c=>`<div><i class="kc" style="--c:${c.c}">${c.k}</i><b>${c.n}</b>${c.d}</div>`).join('')}</div>
       <h3 class="tt">Un atout par combattant</h3><div class="liste">${CHARS.map(c=>`<div><img src="${P[c.id].buste}" alt=""><b>${c.name} : ${c.don.n}</b>${c.don.d}</div>`).join('')}</div>
       <h3 class="tt">Un éveil par combattant</h3><div class="liste">${CHARS.map(c=>`<div><img src="${P[c.id].buste}" alt=""><b>${c.name} : ${c.ev.n}</b>${c.ev.d}</div>`).join('')}</div>
-      <h3 class="tt">Les armes communes</h3><div class="liste">${[['epee','Équilibré'],['faux','Large, boit la vie'],['hache','Lente, très forte'],['lance','Longue portée'],['dagues','Très rapides'],['gants','Forts de près'],['arc','Tire de loin, frappe de près']].map(([a,t])=>`<div><img src="${P.armes[a]}" alt=""><b>${NOMS[a]}</b>${t}</div>`).join('')}</div>
+      <h3 class="tt">Les armes communes</h3><div class="liste">${['epee','faux','hache','lance','dagues','gants','arc'].map(a=>[a,WEAPONS[a].t]).map(([a,t])=>`<div><img src="${P.armes[a]}" alt=""><b>${NOMS[a]}</b>${t}</div>`).join('')}</div>
       <h3 class="tt">Les objets à jeter</h3><div class="liste">${[['bombe','Explose au contact'],['collante','S’accroche, puis explose'],['fruit','Ralentit et salit l’écran'],['tomate','Éclate et gicle tout autour'],['shuriken','Quatre, très rapides'],['boomerang','Revient dans ta main'],['fiole','Laisse des flammes au sol'],['petard','Rebondissent et éclatent'],['boule','Quatre, ralentissent l’adversaire']].map(([a,t])=>`<div><img src="${P.armes[a]}" alt=""><b>${NOMS[a]}</b>${t}</div>`).join('')}</div></div>`}
 }
 const echap=t=>t.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
